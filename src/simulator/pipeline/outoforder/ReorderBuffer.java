@@ -49,6 +49,8 @@ public class ReorderBuffer extends SimulationElement{
 	int stall6Count;
 	long branchCount;
 	long mispredCount;
+	public long predicateCount;
+	public long predicateMispredCount;
 	long jumpCount;
 	long targetMispredCount;
 	long lastValidIPSeen;
@@ -56,6 +58,7 @@ public class ReorderBuffer extends SimulationElement{
 	long numAccesses;
 	
 	public BufferedWriter bw;
+	public FileWriter fw;
 	
 	public ReorderBuffer(Core _core, OutOrderExecutionEngine execEngine)
 	{
@@ -100,6 +103,21 @@ public class ReorderBuffer extends SimulationElement{
 							"\nKindly rename the trace file and start collecting trace again.");
 				}
 				bw = new BufferedWriter(new OutputStreamWriter(new GZIPOutputStream(new FileOutputStream(EmulatorConfig.basenameForTraceFiles + "_" + core.getCore_number() + ".gz"))));
+			}
+			catch (IOException e) {
+	            e.printStackTrace();
+            	misc.Error.showErrorAndExit(e.getMessage());
+	        }
+		}
+		if(EmulatorConfig.storeExecutionTraceInADynamicTraceFile)
+		{
+			try
+			{
+				StringBuilder tracefilename = new StringBuilder();
+				tracefilename.append(SimulationConfig.outputFileName);
+				tracefilename.append("_dynamictrace.txt");
+				
+				fw = new FileWriter(tracefilename.toString());
 			}
 			catch (IOException e) {
 	            e.printStackTrace();
@@ -297,6 +315,30 @@ public class ReorderBuffer extends SimulationElement{
 					jumpCount++;
 				}
 				
+				//predicate prediction
+				first.isMispredictedPredicate = false;
+				if(firstInstruction.isPredicate())
+				{
+					//perform prediction
+					boolean prediction = execEngine.getBranchPredictor().predict(
+																		lastValidIPSeen,
+																		!first.getInstruction().isPredicateAndNotExecuted());
+					if(prediction != !first.getInstruction().isPredicateAndNotExecuted())
+					{	
+						first.isMispredictedPredicate = true;
+						predicateMispredCount++;
+					}
+					
+					//train predictor
+					execEngine.getBranchPredictor().Train(
+							lastValidIPSeen,
+							!firstInstruction.isPredicateAndNotExecuted(),
+							prediction
+							);
+
+					predicateCount++;
+				}
+				
 				//Signal LSQ for committing the Instruction at the queue head
 				if(firstOpType == OperationType.load || firstOpType == OperationType.store)
 				{
@@ -331,6 +373,11 @@ public class ReorderBuffer extends SimulationElement{
 				if(EmulatorConfig.storeExecutionTraceInAFile == true)
 				{
 					writeInstructionToFile(firstInstruction);
+				}
+				
+				if(EmulatorConfig.storeExecutionTraceInADynamicTraceFile)
+				{
+					writeInstructionToDynamicTraceFile(firstInstruction, first.isMispredictedBranch, first.isMispredictedPredicate);
 				}
 				
 				//criticality training
@@ -488,6 +535,41 @@ public class ReorderBuffer extends SimulationElement{
         	misc.Error.showErrorAndExit(e.getMessage());
 		}        
     }
+	
+	
+private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean isMispredictedBranch, boolean isMisPredictedPredicate) {
+        
+		try {
+		 
+            Instruction tmp = instruction;
+            fw.write(tmp.getCISCProgramCounter()+" "+tmp.getOperationType());
+            if(tmp.getSourceOperand1()!=null) {
+                fw.write(" "+tmp.getSourceOperand1()+" "+tmp.getSourceOperand1().getMemoryLocationFirstOperand()+" "+
+                tmp.getSourceOperand1().getMemoryLocationSecondOperand());
+            }
+            else fw.write(" null null null");
+            if(tmp.getSourceOperand2()!=null) {
+                fw.write(" "+tmp.getSourceOperand2()+" "+tmp.getSourceOperand2().getMemoryLocationFirstOperand()+" "+
+                tmp.getSourceOperand2().getMemoryLocationSecondOperand());
+            }
+            else fw.write(" null null null");
+            if(tmp.getDestinationOperand()!=null) {
+                fw.write(" "+tmp.getDestinationOperand()+" "+tmp.getDestinationOperand().getMemoryLocationFirstOperand()+" "+
+                tmp.getDestinationOperand().getMemoryLocationSecondOperand());
+            }
+            else fw.write(" null null null");
+            fw.write(" "+tmp.getSourceOperand1MemValue()+" "+
+            tmp.getSourceOperand2MemValue()+" "+tmp.getDestinationOperandMemValue()+" "+
+            tmp.getBranchTargetAddress()+" "+tmp.isBranchTaken()+" "+tmp.getThreadID()+" "+tmp.getSerialNo()+" "+tmp.isPredicate()+" "+tmp.isPredicateAndNotExecuted()+" "+
+            isMispredictedBranch+" "+isMisPredictedPredicate+"\n");            
+        }
+		catch(Exception e)
+		{
+			e.printStackTrace();
+        	misc.Error.showErrorAndExit(e.getMessage());
+		}        
+    }
+
 
 
 	

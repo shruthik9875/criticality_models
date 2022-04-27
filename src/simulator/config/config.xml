@@ -472,6 +472,8 @@ TDP = 15W
 				<CounterThreshold>8</CounterThreshold>
 				<CriticalityDump>true</CriticalityDump>
 				<GraphSnapshot>true</GraphSnapshot>
+				<L1OracleExperiment>false</L1OracleExperiment>
+				<CriticalityBitVector>true</CriticalityBitVector>
 			</Criticality>
 		</Core>
 		
@@ -483,7 +485,7 @@ TDP = 15W
 		<Interconnect>NOC</Interconnect>
 		
 		<NOC>
-			<NocConfigFile>/home/rajshekar/resources/tejas_configs/config_2core_kabylake_NocConfig.txt</NocConfigFile>
+			<NocConfigFile>/home/user/Desktop/MC_COA/Vol2/config_2core_kabylake_NocConfig.txt</NocConfigFile>
 			<NocSelScheme>STATIC</NocSelScheme>
 			<NocNumberOfBuffers>4</NocNumberOfBuffers>
 			<NocPortType>FCFS</NocPortType>

@@ -159,6 +159,32 @@ public class Main {
 		if(ArchitecturalComponent.getCore(0).getCoreConfig().criticalityDump)
 			((OutOrderExecutionEngine)ArchitecturalComponent.getCore(0).getExecEngine()).criticalitySubsystem.graph.criticalityDump();
 		
+		if(ArchitecturalComponent.getCore(0).getCoreConfig().criticalityBitVector)
+		{
+			try {
+				((OutOrderExecutionEngine)ArchitecturalComponent.getCore(0).getExecEngine()).criticalitySubsystem.graph.ENodeSlack0File.close();
+				((OutOrderExecutionEngine)ArchitecturalComponent.getCore(0).getExecEngine()).criticalitySubsystem.graph.AnyNodeSlack0File.close();
+				((OutOrderExecutionEngine)ArchitecturalComponent.getCore(0).getExecEngine()).criticalitySubsystem.graph.ENodeSlackL2File.close();
+				((OutOrderExecutionEngine)ArchitecturalComponent.getCore(0).getExecEngine()).criticalitySubsystem.graph.AnyNodeSlackL2File.close();
+			}
+			catch (IOException e) {
+				System.err.println("criticality bit vector: close error");
+			}
+		}
+		
+		if(EmulatorConfig.storeExecutionTraceInADynamicTraceFile)
+		{
+			for(int i = 0; i < ArchitecturalComponent.getCores().length; i++)
+			{
+				try {
+					((OutOrderExecutionEngine)ArchitecturalComponent.getCore(i).getExecEngine()).getReorderBuffer().fw.close();
+				}
+				catch (IOException e) {
+					System.err.println("dynamic trace: file close error");
+				}
+			}
+		}
+		
 		System.out.println("\n\nSimulation completed !!");
 		System.exit(0);
 	}

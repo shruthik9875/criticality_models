@@ -17,6 +17,9 @@ import memorysystem.coherence.Directory;
 public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 	
 	OutOrderExecutionEngine containingExecEngine;
+	
+	public long numL1AccessesBypassed;
+	public long numL1HitsBypassed;
 
 	public OutOrderCoreMemorySystem(Core core) {
 		super(core);
@@ -90,7 +93,7 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 	}
 	
 	//To issue the request directly to L1 cache
-	public boolean issueRequestToL1Cache(RequestType requestType, 
+	public boolean issueRequestToL1Cache(long PC, RequestType requestType, 
 											long address)
 	{
 		if(l1Cache.AMAT != -1)
@@ -104,26 +107,55 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 			return true;
 		}
 		
-		AddressCarryingEvent addressEvent = new AddressCarryingEvent(getCore().getEventQueue(),
-			0, this, l1Cache, requestType, address);		
-		
-		if(l1Cache.isBusy(address)) {
-			return false;
-		}
-		if(requestType == RequestType.Cache_Write)
+		if(containingExecEngine.getCore().getCoreConfig().l1OracleExperiment == false
+				|| requestType == RequestType.Cache_Write
+				|| containingExecEngine.criticalitySubsystem.isCritical(containingExecEngine.criticalitySubsystem.predictApportionedSlack(PC)))
 		{
-			Cache c = l1Cache;
-			while(c != null)
-			{
-				if(c.canCacheAcceptWriteRequest() == false)
-					return false;
-				
-				c = c.nextLevel;
+			AddressCarryingEvent addressEvent = new AddressCarryingEvent(getCore().getEventQueue(),
+				0, this, l1Cache, requestType, address);		
+			
+			if(l1Cache.isBusy(address)) {
+				return false;
 			}
-			this.l1Cache.incrementNumberOfOutstandingWrites();
+			
+			this.l1Cache.getPort().put(addressEvent);
+		}
+		else
+		{
+			AddressCarryingEvent addressEvent = new AddressCarryingEvent(getCore().getEventQueue(),
+					0, this, l1Cache.nextLevel, requestType, address);		
+				
+			if(l1Cache.nextLevel.isBusy(address)) {
+				return false;
+			}
+			
+			this.l1Cache.nextLevel.getPort().put(addressEvent);
+			
+			numL1AccessesBypassed++;
+			if(l1Cache.access(address) != null)
+				numL1HitsBypassed++;
 		}
 		
-		this.l1Cache.getPort().put(addressEvent);		
+//		AddressCarryingEvent addressEvent = new AddressCarryingEvent(getCore().getEventQueue(),
+//			0, this, l1Cache, requestType, address);		
+//		
+//		if(l1Cache.isBusy(address)) {
+//			return false;
+//		}
+//		if(requestType == RequestType.Cache_Write)
+//		{
+//			Cache c = l1Cache;
+//			while(c != null)
+//			{
+//				if(c.canCacheAcceptWriteRequest() == false)
+//					return false;
+//				
+//				c = c.nextLevel;
+//			}
+//			this.l1Cache.incrementNumberOfOutstandingWrites();
+//		}
+//		
+//		this.l1Cache.getPort().put(addressEvent);		
 				
 		return true;
 	}

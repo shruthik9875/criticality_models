@@ -7,6 +7,7 @@ public class EmulatorConfig {
 
 	public static int maxThreadsForTraceCollection = 1024;
 	public static boolean storeExecutionTraceInAFile;
+	public static boolean storeExecutionTraceInADynamicTraceFile;
 	public static String basenameForTraceFiles;
 	
 	public static String PinTool = null;

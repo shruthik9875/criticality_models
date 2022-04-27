@@ -826,6 +826,8 @@ public class XMLParser
 				core.counterThreshold = Integer.parseInt(getImmediateString("CounterThreshold", criticalityElmnt));
 				core.criticalityDump = Boolean.parseBoolean(getImmediateString("CriticalityDump", criticalityElmnt));
 				core.graphSnapshot = Boolean.parseBoolean(getImmediateString("GraphSnapshot", criticalityElmnt));
+				core.l1OracleExperiment = Boolean.parseBoolean(getImmediateString("L1OracleExperiment", criticalityElmnt));
+				core.criticalityBitVector = Boolean.parseBoolean(getImmediateString("CriticalityBitVector", criticalityElmnt));
 				
 				//set Branch Predictor Parameters
 				core.branchPredictor = new BranchPredictorConfig();

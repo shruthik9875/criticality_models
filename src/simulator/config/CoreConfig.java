@@ -173,6 +173,8 @@ public class CoreConfig
 	public int counterThreshold;
 	public boolean criticalityDump;
 	public boolean graphSnapshot;
+	public boolean l1OracleExperiment;
+	public boolean criticalityBitVector;
 	
 	public Vector<CacheConfig> coreCacheList = new Vector<CacheConfig>();
 

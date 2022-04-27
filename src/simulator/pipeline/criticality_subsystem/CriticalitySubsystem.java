@@ -533,5 +533,10 @@ public class CriticalitySubsystem {
 		}
 		return 0;
 	}
+	
+	public boolean isCritical(int apportionedSlack)
+	{
+		return (apportionedSlack < 16);
+	}
 
 }

@@ -414,7 +414,7 @@ public class LSQ extends SimulationElement
 		if(lsqEntry.isForwarded())
 			return;
 
-		boolean requestIssued = this.containingMemSys.issueRequestToL1Cache(RequestType.Cache_Read, lsqEntry.getAddr());
+		boolean requestIssued = this.containingMemSys.issueRequestToL1Cache(lsqEntry.getRobEntry().getInstruction().getCISCProgramCounter(), RequestType.Cache_Read, lsqEntry.getAddr());
 
 		if(requestIssued == false)
 		{
@@ -503,7 +503,7 @@ committed
 				}
 
 				boolean requestIssued =
-						containingMemSys.issueRequestToL1Cache(RequestType.Cache_Write,
+						containingMemSys.issueRequestToL1Cache(-1,RequestType.Cache_Write,
 								tmpEntry.getAddr());
 
 				if(requestIssued == false)
