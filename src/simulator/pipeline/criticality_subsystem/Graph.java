@@ -77,7 +77,7 @@ public class Graph {
 		this.commitWidth = containingCore.getRetireWidth();
 		this.iCacheLatency = containingCore.getCoreConfig().getICacheLatency();
 		this.ROBSize = containingCore.getCoreConfig().ROBSize;
-		
+		System.out.println("\n Win size"+ windowSize);
 		if(graphModel == GraphModel.Fields)
 		{
 			this.windowSize = 3*windowSize;
@@ -515,8 +515,8 @@ public class Graph {
 			{
 				numLoads_total++;
 				
-				boolean isActuallyCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.isCritical(nodes[i].apportionedSlack);
-				boolean isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.isCritical(((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.predictApportionedSlack(nodes[i].robEntry.getInstruction().getCISCProgramCounter()));
+				boolean isActuallyCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.isCritical(nodes[i].globalSlack);
+				boolean isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.isCritical(((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.predictGlobalSlack(nodes[i].robEntry.getInstruction().getCISCProgramCounter()));
 				
 				if(isActuallyCritical)
 					numCriticalLoads_total++;
@@ -735,8 +735,8 @@ public class Graph {
 					}
 				}
 				
-				if(nodes[i-1].globalSlack == 0 || nodes[i].globalSlack == 0 || nodes[i+1].globalSlack == 0)
-					edgewiseCriticalCounts[index]++;
+//				if(nodes[i-1].globalSlack == 0 || nodes[i].globalSlack == 0 || nodes[i+1].globalSlack == 0)
+//					edgewiseCriticalCounts[index]++;
 			}
 		}
 		

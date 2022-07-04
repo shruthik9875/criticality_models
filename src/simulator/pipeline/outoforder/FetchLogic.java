@@ -31,6 +31,7 @@ public class FetchLogic extends SimulationElement {
 	boolean sleep;
 	
 	long serialNo;
+	long lastValidIPSeen;
 
 	public FetchLogic(Core core, OutOrderExecutionEngine execEngine)
 	{
@@ -194,6 +195,10 @@ public class FetchLogic extends SimulationElement {
 						if(newInstruction.getCISCProgramCounter()!=-1)
 						{
 							execEngine.getCoreMemorySystem().issueRequestToInstrCache(newInstruction.getCISCProgramCounter());
+							lastValidIPSeen= newInstruction.getCISCProgramCounter();
+						}
+						else {
+							newInstruction.setCISCProgramCounter(lastValidIPSeen);
 						}
 				}
 			}

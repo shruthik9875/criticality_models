@@ -140,14 +140,18 @@ public class DecodeLogic extends SimulationElement {
 					newInstruction.getOperationType() == OperationType.store)
 			{
 				boolean isLoad;
-				if (newInstruction.getOperationType() == OperationType.load)
+				if (newInstruction.getOperationType() == OperationType.load){
 					isLoad = true;
+//					System.out.println("current OPType : " + newInstruction.getOperationType() + "current Addr : " +newROBEntry.getInstruction().getSourceOperand1MemValue() + "current PC :"  + newROBEntry.getInstruction().getCISCProgramCounter());
+				}
 				else
 					isLoad = false;
 					
 				containingExecutionEngine.getCoreMemorySystem().allocateLSQEntry(isLoad, 
 						newROBEntry.getInstruction().getSourceOperand1MemValue(),
-						newROBEntry);
+						newROBEntry, newROBEntry.getInstruction().getCISCProgramCounter());
+//				System.out.println("\n curr_pc in DecodeLogic"+newROBEntry.getInstruction().getCISCProgramCounter());
+//				if load serialization, use getSerialNo, instead of getCISC
 			}
 			
 			if(newInstruction.getOperationType() == OperationType.cpuid)

@@ -289,6 +289,14 @@ public class Statistics {
 			outputFileWriter.write("\n\n");
 			totalEnergy.printEnergyStats(outputFileWriter, "TotalEnergy");
 			
+//			Aman 
+			outputFileWriter.write("\nL1 Hits Bypassed\t"+SystemConfig.numL1HitsBypassed);
+			outputFileWriter.write("\nL1 Accesses Bypassed\t"+SystemConfig.numL1AccessesBypassed);
+//			outputFileWriter.write("\nL1 Accesses Bypassed\t"+SystemConfig.NCL1HitsBypassed);
+//			outputFileWriter.write("\nL1 Conversion rate\t"+(SystemConfig.numL1HitsBypassed/SystemConfig.numL1AccessesBypassed));
+			
+//			Aman~
+			
 		} catch (Exception e) {
 			System.err.println("error in printing stats + \nexception = " + e);
 			e.printStackTrace();
@@ -500,6 +508,7 @@ public class Statistics {
 		outputFileWriter.write("\n" + name + " Hits\t=\t" + hits);
 		outputFileWriter.write("\n" + name + " Full-Misses\t=\t" + misses);
 		outputFileWriter.write("\n" + name + " Half-Misses\t=\t" + halfmisses);
+		outputFileWriter.write("\n" + name + " NCL1HitsBypassed\t=\t" + SystemConfig.NCL1HitsBypassed);
 		outputFileWriter.write("\n" + name + " Combined-Writes\t=\t" + combinedWrites);
 		if(Cache.toCountCompulsoryMisses)
 			outputFileWriter.write("\n" + name + " Compulsory Misses\t=\t" + numberOfCompulsoryMisses);

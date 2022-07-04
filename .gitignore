@@ -10,4 +10,5 @@
 **/*.swo
 **/*.swn
 **/*.trc
+**/*.class
 /.metadata/

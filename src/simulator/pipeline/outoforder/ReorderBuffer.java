@@ -405,9 +405,11 @@ public class ReorderBuffer extends SimulationElement{
 				
 				//increment number of instructions executed
 				core.incrementNoOfInstructionsExecuted();
+//				if(core.getNoOfInstructionsExecuted()%1000000==0)
 				if(core.getNoOfInstructionsExecuted()%1000000==0)
 				{
 					System.out.println(core.getNoOfInstructionsExecuted()/1000000 + " million done on " + core.getCore_number());
+//					System.out.println(core.getNoOfInstructionsExecuted()/1000 + " thousand done on " + core.getCore_number());
 				}
 
 				//debug print

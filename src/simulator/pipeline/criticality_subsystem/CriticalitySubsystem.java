@@ -1,7 +1,9 @@
 package pipeline.criticality_subsystem;
 
 import generic.Core;
-
+//Aman
+import config.SystemConfig;
+//Aman~
 public class CriticalitySubsystem {
 	
 	Core containingCore;
@@ -39,380 +41,6 @@ public class CriticalitySubsystem {
 					containingCore.getCoreConfig().counterThreshold);
 		}
 		
-//		this.localSlackPredictorTable[0] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[1] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[2] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[3] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[4] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[5] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[6] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[7] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[8] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[9] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[10] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[11] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[12] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[13] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[14] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[15] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[16] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[17] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[18] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[60] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[61] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[192] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[193] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[200] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.localSlackPredictorTable[249] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[0] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[1] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[2] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[3] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[4] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[5] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[6] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[7] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[8] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[9] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[10] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[11] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[12] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[13] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[14] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[15] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[16] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[17] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[18] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[60] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[61] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[192] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[193] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[200] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.globalSlackPredictorTable[249] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[0] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[1] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[2] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[3] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[4] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[5] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[6] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[7] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[8] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[9] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[10] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[11] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[12] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[13] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[14] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[15] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[16] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[17] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[18] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[60] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[61] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[192] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[193] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[200] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
-//		
-//		this.apportionedSlackPredictorTable[249] = new PredictorTable(containingCore.getCoreConfig().counterModel,
-//				containingCore.getCoreConfig().numEntriesPredictorTable,
-//				containingCore.getCoreConfig().counterWidth,
-//				containingCore.getCoreConfig().counterThreshold);
 	}
 	
 	public void train()
@@ -477,6 +105,7 @@ public class CriticalitySubsystem {
 					}
 				}
 			}
+			System.out.println("\n gslack"+globalSlack+"\t aslack"+apportionedSlack+"\t lslack"+localSlack);
 		}
 	}
 	
@@ -504,15 +133,18 @@ public class CriticalitySubsystem {
 		int predictedSlack = 0;
 		for(int i = 0; i < 250; i++)
 		{
+//			System.out.println("table content"+ globalSlackPredictorTable[i]);
 			if(globalSlackPredictorTable[i] != null)
 			{
 				if(globalSlackPredictorTable[i].predict(PC) == 0)
 				{
+//					System.out.println("\n PC"+PC+"predicted slack"+ predictedSlack);
 					return predictedSlack;
 				}
 				predictedSlack = i;
 			}
 		}
+		
 		return 0;
 	}
 	
@@ -534,9 +166,11 @@ public class CriticalitySubsystem {
 		return 0;
 	}
 	
-	public boolean isCritical(int apportionedSlack)
+	public boolean isCritical(int globalSlack)
 	{
-		return (apportionedSlack < 16);
+//		SystemConfig.printval=globalSlack;
+		
+		return (globalSlack ==00);
 	}
 
 }

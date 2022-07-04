@@ -73,7 +73,7 @@ public class LSQ extends SimulationElement
 		}
 	}
 
-	public LSQEntry addEntry(boolean isLoad, long address, ReorderBufferEntry robEntry) //To be accessed at the time of allocating the entry
+	public LSQEntry addEntry(boolean isLoad, long address, ReorderBufferEntry robEntry, long PC) //To be accessed at the time of allocating the entry
 	{
 		noOfMemRequests++;
 		LSQEntry.LSQEntryType type = (isLoad) ? LSQEntry.LSQEntryType.LOAD 
@@ -95,6 +95,7 @@ public class LSQ extends SimulationElement
 		entry.setType(type);
 		entry.setRobEntry(robEntry);
 		entry.setAddr(address);
+		entry.setPC(PC);
 
 		if (isLoad)
 		{
@@ -413,8 +414,8 @@ public class LSQ extends SimulationElement
 		
 		if(lsqEntry.isForwarded())
 			return;
-
-		boolean requestIssued = this.containingMemSys.issueRequestToL1Cache(lsqEntry.getRobEntry().getInstruction().getCISCProgramCounter(), RequestType.Cache_Read, lsqEntry.getAddr());
+//figure how to call this into cache.java
+		boolean requestIssued = this.containingMemSys.issueRequestToL1Cache(RequestType.Cache_Read, lsqEntry.getAddr(), lsqEntry.getPC());
 
 		if(requestIssued == false)
 		{
@@ -503,8 +504,8 @@ committed
 				}
 
 				boolean requestIssued =
-						containingMemSys.issueRequestToL1Cache(-1,RequestType.Cache_Write,
-								tmpEntry.getAddr());
+						containingMemSys.issueRequestToL1Cache(RequestType.Cache_Write,
+								tmpEntry.getAddr(),lsqEntry.getPC());
 
 				if(requestIssued == false)
 				{

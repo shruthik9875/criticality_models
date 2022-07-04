@@ -30,6 +30,7 @@ public class LSQEntry
 
         private ReorderBufferEntry robEntry;
         private long addr;
+        private long PC;
         private boolean valid;
         private boolean issued;
         private boolean forwarded;//Whether the load has got its value or not
@@ -72,6 +73,14 @@ public class LSQEntry
         public void setAddr(long addr) {
                 this.addr = addr;
         }
+        
+        public long getPC() {
+            return PC;
+    }
+
+        public void setPC(long PC) {
+            this.PC = PC;
+    }
 
         public boolean isValid() {
                 return valid;

@@ -58,6 +58,11 @@ public class SystemConfig
 	public static EnergyConfig  mainMemoryControllerPower;
 	public static EnergyConfig  globalClockPower;
 	
+//	Aman
+	public static long numL1AccessesBypassed;
+	public static long numL1HitsBypassed;
+	public static long NCL1HitsBypassed;
+	public static long printval;
 	//FIXME
 	//TODO
 	//have to do it here since the object is not being created in xml parser yet

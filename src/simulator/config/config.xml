@@ -222,7 +222,6 @@ TDP = 15W
 					<LeakageEnergy>0.0075</LeakageEnergy>
 					<DynamicEnergy>0.0207</DynamicEnergy>
 				</Vector>
-				
 			</RegisterFile>
 			
 			<ExecutionCoreNumPorts>8</ExecutionCoreNumPorts>
@@ -463,17 +462,17 @@ TDP = 15W
 			<Cache name="L2" nextLevel="L3" type="L2Cache_256K_4"/>
 			
 			<Criticality>
-				<GraphModel>Proposed1</GraphModel>
+				<GraphModel>Fields</GraphModel>
 				<WindowSize>448</WindowSize>
 				<ApportioningStrategy>FixedEquallyApportioned</ApportioningStrategy>
 				<CounterModel>Fields</CounterModel>
 				<CounterWidth>6</CounterWidth>
 				<NumEntriesPredictorTable>16384</NumEntriesPredictorTable>
 				<CounterThreshold>8</CounterThreshold>
-				<CriticalityDump>true</CriticalityDump>
-				<GraphSnapshot>true</GraphSnapshot>
+				<CriticalityDump>false</CriticalityDump>
+				<GraphSnapshot>false</GraphSnapshot>
 				<L1OracleExperiment>false</L1OracleExperiment>
-				<CriticalityBitVector>true</CriticalityBitVector>
+				<CriticalityBitVector>false</CriticalityBitVector>
 			</Criticality>
 		</Core>
 		
