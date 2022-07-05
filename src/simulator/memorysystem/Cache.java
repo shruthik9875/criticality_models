@@ -18,6 +18,7 @@
 
 	Contributors:  Moksh Upadhyay
  *****************************************************************************/
+// parts have been modified by Aman Khan N Athani
 package memorysystem;
 
 import generic.Core;
@@ -300,10 +301,7 @@ public class Cache extends SimulationElement {
 			if(requestType==RequestType.Cache_Read || requestType==RequestType.Cache_Write)
 			{
 				
-//LIVE				
-//				if(NCWaitlist.contains(addr)==false)
-//					halfmisses++;
-//				else{
+// First check MSHR, if there are outstanding misses present, check the NC waitlist / L1 Cache
 				noOfRequests++;
 				if(this.isL1cache()) {
 //					handleAccessOracleExperimentNC(addr, requestType, event);
@@ -478,12 +476,13 @@ public class Cache extends SimulationElement {
 		containingExecEngine =	(OutOrderExecutionEngine)this.containingMemSys.getCore().getExecEngine();
 		boolean criticalitycheck = containingExecEngine.criticalitySubsystem.isCritical(containingExecEngine.criticalitySubsystem.predictGlobalSlack(curr_PC));
 
-
+//		If hit
 		if(cl!=null) {
 			if(criticalitycheck) {
 				hits++;
 				cacheHit(addr, requestType, cl, event);	
 			}
+//			check the NC list, if present means it was considered non critical before(it was a regular miss)
 			else {
 				SystemConfig.NCL1HitsBypassed++;
 				NCWaitlist.add(addr);
@@ -498,6 +497,8 @@ public class Cache extends SimulationElement {
 				
 			}
 		}
+//		If miss
+//		check the NC list again, if present means it doesnt have to be requested from L2, treat it as halfmiss
 		else {
 			if(PresentinNCList) {
 				halfmisses++;
