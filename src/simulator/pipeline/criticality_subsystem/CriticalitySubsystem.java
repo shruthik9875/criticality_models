@@ -29,6 +29,9 @@ public class CriticalitySubsystem {
 					containingCore.getCoreConfig().numEntriesPredictorTable,
 					containingCore.getCoreConfig().counterWidth,
 					containingCore.getCoreConfig().counterThreshold);
+			System.out.println("\n threshold table "+this.localSlackPredictorTable[i].getCounterThreshold());
+			
+			
 			
 			this.globalSlackPredictorTable[i] = new PredictorTable(containingCore.getCoreConfig().counterModel,
 					containingCore.getCoreConfig().numEntriesPredictorTable,
@@ -39,8 +42,41 @@ public class CriticalitySubsystem {
 					containingCore.getCoreConfig().numEntriesPredictorTable,
 					containingCore.getCoreConfig().counterWidth,
 					containingCore.getCoreConfig().counterThreshold);
+			
+			
 		}
 		
+		
+	}
+	
+//	experimental function, can be modified later.
+	public void clear(int numEntries) 
+	{
+		{
+			
+			for(int i = 0; i < 250; i++) {
+				for(int j = 0; j < numEntries; j++) {
+					if(this.localSlackPredictorTable[i].table[j]<this.localSlackPredictorTable[i].getCounterThreshold()) {
+						if(this.localSlackPredictorTable[i].table[j]!=0)System.out.println("\n clearing table "+this.localSlackPredictorTable[i].table[j]+"\t threshold table "+this.localSlackPredictorTable[i].getCounterThreshold());
+						this.localSlackPredictorTable[i].table[j]=0;
+//						System.out.println("\n cleared table "+this.localSlackPredictorTable[i].table[j]);
+					}
+					if(this.globalSlackPredictorTable[i].table[j]<this.globalSlackPredictorTable[i].getCounterThreshold()) {
+						this.globalSlackPredictorTable[i].table[j]=0;
+					}
+					if(this.apportionedSlackPredictorTable[i].table[j]<this.apportionedSlackPredictorTable[i].getCounterThreshold()) {
+						this.apportionedSlackPredictorTable[i].table[j]=0;
+					}
+				}
+			
+			}
+//			for(int i = 0; i < 250; i++) {
+//				System.out.println("\n clearing table ");
+//				for(int j = 0; j < numEntries; j++)
+//					System.out.println("\t"+this.localSlackPredictorTable[i].table[j]);
+//				
+//			}
+		}
 	}
 	
 	public void train()
@@ -105,7 +141,7 @@ public class CriticalitySubsystem {
 					}
 				}
 			}
-			System.out.println("\n gslack"+globalSlack+"\t aslack"+apportionedSlack+"\t lslack"+localSlack);
+//			System.out.println("\n gslack"+globalSlack+"\t aslack"+apportionedSlack+"\t lslack"+localSlack);
 		}
 	}
 	

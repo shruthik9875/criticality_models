@@ -281,7 +281,7 @@ public class Cache extends SimulationElement {
 
 		AddressCarryingEvent event = (AddressCarryingEvent) e;
 		printCacheDebugMessage(event);
-
+		boolean check = config.CoreConfig.l1OracleExperiment;
 		long addr = ((AddressCarryingEvent) event).getAddress();
 		RequestType requestType = event.getRequestType();
 //		AMan
@@ -303,10 +303,15 @@ public class Cache extends SimulationElement {
 				
 // First check MSHR, if there are outstanding misses present, check the NC waitlist / L1 Cache
 				noOfRequests++;
-				if(this.isL1cache()) {
-//					handleAccessOracleExperimentNC(addr, requestType, event);
-					handleOraleExperiment(addr, requestType, event, true);
+//				if(this.isL1cache()) {
+				if(this.isL1cache() && check) {
+					handleAccessOracleExperimentNC(addr, requestType, event);
+//					handleOraleExperiment(addr, requestType, event, true);
 					return;
+				}
+//				check this else, to handle non l1 requests
+				else {
+					halfmisses++;
 				}
 					
 //				}
@@ -322,7 +327,7 @@ public class Cache extends SimulationElement {
 //				}
 			}
 //LIVE			
-			
+//			System.out.println("\n Entered \t"+addr);
 			mshr.addToMSHR(event);
 			return;
 		}
@@ -332,14 +337,16 @@ public class Cache extends SimulationElement {
 				noOfRequests++;
 
 //				
-				boolean check = config.CoreConfig.l1OracleExperiment;
+				
 //				System.out.println("\n l1oraclecheck"+check);
 				//				containingExecEngine =	(OutOrderExecutionEngine)this.containingMemSys.getCore().getExecEngine();
 				if(this.isL1cache() && check)
 //				if(this.isL1cache())
 				{
-//				handleAccessOracleExperiment(addr, requestType, event);
-					handleOraleExperiment(addr, requestType, event, false);
+					
+				handleAccessOracleExperiment(addr, requestType, event);
+				
+//					handleOraleExperiment(addr, requestType, event, false);
 				break;
 			}
 				else
@@ -460,61 +467,9 @@ public class Cache extends SimulationElement {
 			this.myprefetcher.handleMissAtAddress(addr);
 		}
 	}
-	public void handleOraleExperiment(long addr, RequestType requestType,
-			AddressCarryingEvent event, boolean PresentinNCList) {
-		
-			if(toCountCompulsoryMisses
-					&& addressesAccessedSoFar.contains(getLineAddress(addr)) == false)
-			{
-				numberOfCompulsoryMisses++;
-				addressesAccessedSoFar.add(getLineAddress(addr));
-			}
-
-			CacheLine cl = this.accessAndMark(addr);
-
-		long curr_PC = event.getPC();
-		containingExecEngine =	(OutOrderExecutionEngine)this.containingMemSys.getCore().getExecEngine();
-		boolean criticalitycheck = containingExecEngine.criticalitySubsystem.isCritical(containingExecEngine.criticalitySubsystem.predictGlobalSlack(curr_PC));
-
-//		If hit
-		if(cl!=null) {
-			if(criticalitycheck) {
-				hits++;
-				cacheHit(addr, requestType, cl, event);	
-			}
-//			check the NC list, if present means it was considered non critical before(it was a regular miss)
-			else {
-				SystemConfig.NCL1HitsBypassed++;
-				NCWaitlist.add(addr);
-				if(PresentinNCList) {
-					halfmisses++;
-					mshr.addToMSHR(event);
-				}
-				else {
-					SendtoL2MSHR(addr,requestType,event);
-				}
-				
-				
-			}
-		}
-//		If miss
-//		check the NC list again, if present means it doesnt have to be requested from L2, treat it as halfmiss
-		else {
-			if(PresentinNCList) {
-				halfmisses++;
-				mshr.addToMSHR(event);
-			}
-			else {
-				misses++;
-				SendtoL2MSHR(addr,requestType,event);
-			}
-			
-		}
-
-		
-	}
-	public void handleAccessOracleExperiment(long addr, RequestType requestType,
+		public void handleAccessOracleExperiment(long addr, RequestType requestType,
 			AddressCarryingEvent event) {
+		
 			if(toCountCompulsoryMisses
 					&& addressesAccessedSoFar.contains(getLineAddress(addr)) == false)
 			{
@@ -527,33 +482,21 @@ public class Cache extends SimulationElement {
 		long curr_PC = event.getPC();
 		containingExecEngine =	(OutOrderExecutionEngine)this.containingMemSys.getCore().getExecEngine();
 		boolean criticalitycheck = containingExecEngine.criticalitySubsystem.isCritical(containingExecEngine.criticalitySubsystem.predictGlobalSlack(curr_PC));
-//		System.out.println("\n Criticality state"+criticalitycheck);
-//		System.out.println("\npredicted for "+addr+"\t PCvalue"+curr_PC+"Prediction value"+criticalitycheck);
-//		System.out.println("\n Set size"+NCWaitlist.size());
+
 
 		if(cl!=null) {
 			if(criticalitycheck) {
-//				System.out.println("critical addr\t"+addr);
 				hits++;
 				cacheHit(addr, requestType, cl, event);	
 			}
 			else {
-//				System.out.println("non critical addr\t"+addr);
 				SystemConfig.NCL1HitsBypassed++;
-				NCWaitlist.add(addr);
-//				if(mshr.isAddrInMSHR(addr)){
-//					halfmisses++;
-//					mshr.addToMSHR(event);
-//					
-//				}
-//				sendRequestToNextLevel(addr, RequestType.Cache_Read);
-				SendtoL2MSHR(addr,requestType,event);
+				NCWaitlist.add(addr);SendtoL2MSHR(addr,requestType,event);
 				
 				
 			}
 		}
 		else {
-//			System.out.println("regular miss addr\t"+addr);
 			misses++;
 			SendtoL2MSHR(addr,requestType,event);
 			
@@ -576,27 +519,21 @@ public class Cache extends SimulationElement {
 		containingExecEngine =	(OutOrderExecutionEngine)this.containingMemSys.getCore().getExecEngine();
 		boolean criticalitycheck = containingExecEngine.criticalitySubsystem.isCritical(containingExecEngine.criticalitySubsystem.predictGlobalSlack(curr_PC));
 
-//		Algo3
+
 		if(cl!=null) {
 			if(criticalitycheck) {
-//				System.out.println("critical addr\t"+addr);
 				hits++;
 				cacheHit(addr, requestType, cl, event);	
 			}
 			else {
-//				System.out.println("non critical addr\t"+addr);
-				SystemConfig.NCL1HitsBypassed++;
 				NCWaitlist.add(addr);
-				halfmisses++;
-//				SendtoL2MSHR(addr,requestType,event);
+				SystemConfig.NCL1HalfHits++;
 				mshr.addToMSHR(event);
 					
 			}
 		}
 		else {
-//			System.out.println("regular miss addr\t"+addr);
 			halfmisses++;
-//			SendtoL2MSHR(addr,requestType,event);
 			mshr.addToMSHR(event);
 			
 		}
@@ -650,27 +587,7 @@ public class Cache extends SimulationElement {
 			{
 				this.myprefetcher.handleMissAtAddress(addr);
 			}
-//			if (cl != null) {
-//				hits++;
-//				cacheHit(addr, requestType, cl, event);
-//			} else {
-//				misses++;
-//				if (this.mycoherence != null) {
-//					if (requestType == RequestType.Cache_Write) {
-//						mycoherence.writeMiss(addr, this);
-//					} else if (requestType == RequestType.Cache_Read) {
-//						mycoherence.readMiss(addr, this);
-//					}
-//				} else {
-//					sendRequestToNextLevel(addr, RequestType.Cache_Read);
-//				}
-//				
-//				mshr.addToMSHR(event);
-//				
-//				if(this.myprefetcher != null)
-//				{
-//					this.myprefetcher.handleMissAtAddress(addr);
-//				}
+//			
 		}
 	}
 

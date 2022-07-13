@@ -509,6 +509,7 @@ public class Statistics {
 		outputFileWriter.write("\n" + name + " Full-Misses\t=\t" + misses);
 		outputFileWriter.write("\n" + name + " Half-Misses\t=\t" + halfmisses);
 		outputFileWriter.write("\n" + name + " NCL1HitsBypassed\t=\t" + SystemConfig.NCL1HitsBypassed);
+		outputFileWriter.write("\n" + name + " NCL1HalfHits\t=\t" + SystemConfig.NCL1HalfHits);
 		outputFileWriter.write("\n" + name + " Combined-Writes\t=\t" + combinedWrites);
 		if(Cache.toCountCompulsoryMisses)
 			outputFileWriter.write("\n" + name + " Compulsory Misses\t=\t" + numberOfCompulsoryMisses);

@@ -78,7 +78,7 @@ TDP = 15W
 		<pinpointsFile>/mnt/srishtistr0/scratch/rajshekar/tejas/PinPoints_working_directory/soplex.test.Data/t.sorted</pinpointsFile>
 		<NumInsToIgnore>00000000</NumInsToIgnore>	<!--Ignores these many profilable instructions from the start of the program-->
 		<subsetSim>true</subsetSim>
-		<subsetSimSize>1000000</subsetSimSize>
+		<subsetSimSize>10000000</subsetSimSize>
 		<markerFunctions>false</markerFunctions>
 		<startSimMarker>add</startSimMarker>
 		<endSimMarker>sub</endSimMarker>
@@ -471,7 +471,7 @@ TDP = 15W
 				<CounterThreshold>8</CounterThreshold>
 				<CriticalityDump>false</CriticalityDump>
 				<GraphSnapshot>false</GraphSnapshot>
-				<L1OracleExperiment>false</L1OracleExperiment>
+				<L1OracleExperiment>true</L1OracleExperiment>
 				<CriticalityBitVector>false</CriticalityBitVector>
 			</Criticality>
 		</Core>

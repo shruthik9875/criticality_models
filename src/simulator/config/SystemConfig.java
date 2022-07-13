@@ -62,6 +62,7 @@ public class SystemConfig
 	public static long numL1AccessesBypassed;
 	public static long numL1HitsBypassed;
 	public static long NCL1HitsBypassed;
+	public static long NCL1HalfHits;
 	public static long printval;
 	//FIXME
 	//TODO

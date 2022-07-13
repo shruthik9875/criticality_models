@@ -24,6 +24,7 @@ import main.CustomObjectPool;
 import config.EmulatorConfig;
 import config.EnergyConfig;
 import config.SimulationConfig;
+import pipeline.criticality_subsystem.PredictorTable;
 
 public class ReorderBuffer extends SimulationElement{
 	
@@ -385,7 +386,12 @@ public class ReorderBuffer extends SimulationElement{
 				{
 					execEngine.criticalitySubsystem.graph.computeEdges();
 					execEngine.criticalitySubsystem.graph.computeCriticality();
-					execEngine.criticalitySubsystem.train();
+					if(firstOpType == OperationType.load )
+					{
+						execEngine.criticalitySubsystem.train();
+					}
+					
+					//					System.out.println("\n entered");
 					execEngine.criticalitySubsystem.graph.slideWindow();
 				}
 				if(firstInstruction.getCISCProgramCounter() == -1)
@@ -405,12 +411,22 @@ public class ReorderBuffer extends SimulationElement{
 				
 				//increment number of instructions executed
 				core.incrementNoOfInstructionsExecuted();
-//				if(core.getNoOfInstructionsExecuted()%1000000==0)
-				if(core.getNoOfInstructionsExecuted()%1000000==0)
+				if(core.getNoOfInstructionsExecuted()%100000==0)execEngine.criticalitySubsystem.clear(core.getCoreConfig().numEntriesPredictorTable);
+				
+				if(core.getNoOfInstructionsExecuted()%100000==0)
 				{
-					System.out.println(core.getNoOfInstructionsExecuted()/1000000 + " million done on " + core.getCore_number());
+					
+					System.out.println(core.getNoOfInstructionsExecuted() + " inst executed done on " + core.getCore_number());
 //					System.out.println(core.getNoOfInstructionsExecuted()/1000 + " thousand done on " + core.getCore_number());
 				}
+				
+//				if(core.getNoOfInstructionsExecuted()%100000==0)
+//				{
+//					PredictorTable.numEntries = numEntries;
+//					table = new int[numEntries];
+//					System.out.println(core.getNoOfInstructionsExecuted()/100000 + " reset done on " + core.getCore_number());
+////					System.out.println(core.getNoOfInstructionsExecuted()/1000 + " thousand done on " + core.getCore_number());
+//				}
 
 				//debug print
 				if(SimulationConfig.debugMode)
