@@ -22,7 +22,6 @@ public class PredictorTable {
 		this.counterThreshold = counterThreshold;
 		this.maxCounterValue = (int)(Math.pow(2, counterWidth) - 1);
 		table = new int[numEntries];
-		System.out.println("\n maxcounter"+counterThreshold);
 	}
 	
 	public int getNumEntries() {

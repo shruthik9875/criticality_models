@@ -29,7 +29,7 @@ public class CriticalitySubsystem {
 					containingCore.getCoreConfig().numEntriesPredictorTable,
 					containingCore.getCoreConfig().counterWidth,
 					containingCore.getCoreConfig().counterThreshold);
-			System.out.println("\n threshold table "+this.localSlackPredictorTable[i].getCounterThreshold());
+//			System.out.println("\n threshold table "+this.localSlackPredictorTable[i].getCounterThreshold());
 			
 			
 			
@@ -57,7 +57,7 @@ public class CriticalitySubsystem {
 			for(int i = 0; i < 250; i++) {
 				for(int j = 0; j < numEntries; j++) {
 					if(this.localSlackPredictorTable[i].table[j]<this.localSlackPredictorTable[i].getCounterThreshold()) {
-						if(this.localSlackPredictorTable[i].table[j]!=0)System.out.println("\n clearing table "+this.localSlackPredictorTable[i].table[j]+"\t threshold table "+this.localSlackPredictorTable[i].getCounterThreshold());
+//						if(this.localSlackPredictorTable[i].table[j]!=0)System.out.println("\n clearing table "+this.localSlackPredictorTable[i].table[j]+"\t threshold table "+this.localSlackPredictorTable[i].getCounterThreshold());
 						this.localSlackPredictorTable[i].table[j]=0;
 //						System.out.println("\n cleared table "+this.localSlackPredictorTable[i].table[j]);
 					}
