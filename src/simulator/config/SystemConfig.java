@@ -64,6 +64,7 @@ public class SystemConfig
 	public static long NCL1HitsBypassed;
 	public static long NCL1HalfHits;
 	public static long printval;
+	public static long numLoads,numCriticalLoads,numNonCriticalLoads,numCriticalLoadsPredictedCorrectly,numCriticalLoadsPredictedIncorrectly, numNonCriticalLoadsPredictedCorrectly, numNonCriticalLoadsPredictedIncorrectly;
 	//FIXME
 	//TODO
 	//have to do it here since the object is not being created in xml parser yet

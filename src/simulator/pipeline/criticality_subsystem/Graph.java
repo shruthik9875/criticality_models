@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 import config.SimulationConfig;
+import config.SystemConfig;
+
 import generic.Core;
 import generic.Instruction;
 import generic.OperationType;
@@ -514,26 +516,46 @@ public class Graph {
 			if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load)
 			{
 				numLoads_total++;
+				SystemConfig.numLoads++;
 				
 				boolean isActuallyCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.isCritical(nodes[i].globalSlack);
 				boolean isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.isCritical(((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.predictGlobalSlack(nodes[i].robEntry.getInstruction().getCISCProgramCounter()));
 				
-				if(isActuallyCritical)
+				if(isActuallyCritical) {
 					numCriticalLoads_total++;
+					SystemConfig.numCriticalLoads++;
+				}
+				else {
+					SystemConfig.numNonCriticalLoads++;
+
+				}
+					
 				
 				if(isActuallyCritical)
 				{
-					if(isPredictedCritical)
+					if(isPredictedCritical) {
 						numCriticalLoadsPredictedCorrectly_total++;
-					else
+						SystemConfig.numCriticalLoadsPredictedCorrectly++;
+					}
+						
+					else {
 						numCriticalLoadsPredictedIncorrectly_total++;
+						SystemConfig.numCriticalLoadsPredictedIncorrectly++;
+					}
+						
 				}
 				else
 				{
-					if(isPredictedCritical)
+					if(isPredictedCritical) {
 						numNonCriticalLoadsPredictedCorrectly_total++;
-					else
+						SystemConfig.numNonCriticalLoadsPredictedCorrectly++;
+					}
+						
+					else {
 						numNonCriticalLoadsPredictedIncorrectly_total++;
+						SystemConfig.numNonCriticalLoadsPredictedIncorrectly++;
+					}
+						
 				}
 				
 				if(nodes[i].robEntry.receivedValueThroughLSQForward == false)

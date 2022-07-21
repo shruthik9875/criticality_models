@@ -22,6 +22,7 @@ import memorysystem.nuca.NucaCache;
 import memorysystem.nuca.NucaCache.NucaType;
 import net.NocInterface;
 import net.Router;
+import pipeline.criticality_subsystem.Graph;
 import config.CoreConfig;
 import config.EmulatorConfig;
 import config.EnergyConfig;
@@ -33,6 +34,7 @@ import emulatorinterface.translator.qemuTranslationCache.TranslatedInstructionCa
 
 import dram.MainMemoryDRAMController;
 import config.MainMemoryConfig;
+//import CriticalitySubsystem.Graph.java
 
 public class Statistics {
 	
@@ -292,8 +294,15 @@ public class Statistics {
 //			Aman 
 			outputFileWriter.write("\nL1 Hits Bypassed\t"+SystemConfig.numL1HitsBypassed);
 			outputFileWriter.write("\nL1 Accesses Bypassed\t"+SystemConfig.numL1AccessesBypassed);
-//			outputFileWriter.write("\nL1 Accesses Bypassed\t"+SystemConfig.NCL1HitsBypassed);
 //			outputFileWriter.write("\nL1 Conversion rate\t"+(SystemConfig.numL1HitsBypassed/SystemConfig.numL1AccessesBypassed));
+
+			outputFileWriter.write("\nnumLoads_total\t"+SystemConfig.numLoads);
+			outputFileWriter.write("\nnumCriticalLoads\t"+SystemConfig.numCriticalLoads);
+			outputFileWriter.write("\nnumCriticalLoadsPredictedCorrectly\t"+SystemConfig.numCriticalLoadsPredictedCorrectly+"\t or "+ ((double)SystemConfig.numCriticalLoadsPredictedCorrectly*100/(double)SystemConfig.numCriticalLoads)+"%");
+			outputFileWriter.write("\nnumCriticalLoadsPredictedIncorrectly\t"+SystemConfig.numCriticalLoadsPredictedIncorrectly+"\t or "+ ((double)SystemConfig.numCriticalLoadsPredictedIncorrectly*100/(double)SystemConfig.numCriticalLoads)+"%");
+			outputFileWriter.write("\nnumNonCriticalLoads\t"+(SystemConfig.numNonCriticalLoads));
+			outputFileWriter.write("\nnumNonCriticalLoadsPredictedCorrectly\t"+SystemConfig.numNonCriticalLoadsPredictedCorrectly+"\t or "+ ((double)SystemConfig.numNonCriticalLoadsPredictedCorrectly*100/(double)SystemConfig.numNonCriticalLoads)+"%");
+			outputFileWriter.write("\nnumNonCriticalLoadsPredictedIncorrectly\t"+SystemConfig.numNonCriticalLoadsPredictedIncorrectly+"\t or "+ ((double)SystemConfig.numNonCriticalLoadsPredictedIncorrectly*100/(double)SystemConfig.numNonCriticalLoads)+"%");
 			
 //			Aman~
 			
