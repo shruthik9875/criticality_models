@@ -824,6 +824,9 @@ public class XMLParser
 				core.counterWidth = Integer.parseInt(getImmediateString("CounterWidth", criticalityElmnt));
 				core.numEntriesPredictorTable = Integer.parseInt(getImmediateString("NumEntriesPredictorTable", criticalityElmnt));
 				core.counterThreshold = Integer.parseInt(getImmediateString("CounterThreshold", criticalityElmnt));
+//				increment and decrement tags added by aman
+				core.incrementby = Integer.parseInt(getImmediateString("Increment", criticalityElmnt));
+				core.decrementby = Integer.parseInt(getImmediateString("Decrement", criticalityElmnt));
 				core.criticalityDump = Boolean.parseBoolean(getImmediateString("CriticalityDump", criticalityElmnt));
 				core.graphSnapshot = Boolean.parseBoolean(getImmediateString("GraphSnapshot", criticalityElmnt));
 				core.l1OracleExperiment = Boolean.parseBoolean(getImmediateString("L1OracleExperiment", criticalityElmnt));

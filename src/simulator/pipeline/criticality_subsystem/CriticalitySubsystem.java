@@ -28,7 +28,9 @@ public class CriticalitySubsystem {
 			this.localSlackPredictorTable[i] = new PredictorTable(containingCore.getCoreConfig().counterModel,
 					containingCore.getCoreConfig().numEntriesPredictorTable,
 					containingCore.getCoreConfig().counterWidth,
-					containingCore.getCoreConfig().counterThreshold);
+					containingCore.getCoreConfig().counterThreshold,
+					containingCore.getCoreConfig().incrementby,
+					containingCore.getCoreConfig().decrementby);
 //			System.out.println("\n threshold table "+this.localSlackPredictorTable[i].getCounterThreshold());
 			
 			
@@ -36,13 +38,16 @@ public class CriticalitySubsystem {
 			this.globalSlackPredictorTable[i] = new PredictorTable(containingCore.getCoreConfig().counterModel,
 					containingCore.getCoreConfig().numEntriesPredictorTable,
 					containingCore.getCoreConfig().counterWidth,
-					containingCore.getCoreConfig().counterThreshold);
+					containingCore.getCoreConfig().counterThreshold,
+					containingCore.getCoreConfig().incrementby,
+					containingCore.getCoreConfig().decrementby);
 			
 			this.apportionedSlackPredictorTable[i] = new PredictorTable(containingCore.getCoreConfig().counterModel,
 					containingCore.getCoreConfig().numEntriesPredictorTable,
 					containingCore.getCoreConfig().counterWidth,
-					containingCore.getCoreConfig().counterThreshold);
-			
+					containingCore.getCoreConfig().counterThreshold,
+					containingCore.getCoreConfig().incrementby,
+					containingCore.getCoreConfig().decrementby);
 			
 		}
 		

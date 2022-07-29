@@ -171,6 +171,9 @@ public class CoreConfig
 	public int counterWidth;
 	public int numEntriesPredictorTable;
 	public int counterThreshold;
+//	increment and decrement tags added by aman
+	public int incrementby;
+	public int decrementby;
 	public boolean criticalityDump;
 	public boolean graphSnapshot;
 	public static boolean l1OracleExperiment;

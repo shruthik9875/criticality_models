@@ -300,7 +300,11 @@ public class Cache extends SimulationElement {
 			
 			if(requestType==RequestType.Cache_Read || requestType==RequestType.Cache_Write)
 			{
-				
+//				remove here
+//				halfmisses++;
+//				noOfRequests++;
+//				to here
+//// uncomment here			
 // First check MSHR, if there are outstanding misses present, check the NC waitlist / L1 Cache
 				noOfRequests++;
 //				if(this.isL1cache()) {
@@ -313,18 +317,7 @@ public class Cache extends SimulationElement {
 				else {
 					halfmisses++;
 				}
-					
-//				}
-				
-//				if(this.cacheName.contains("L1"))
-//				{
-//					System.out.println("half miss event added to mshr : " + e.serializationID);
-//					halfmissList.add(event);
-//					if(event.serializationID == 4385)
-//					{
-//						System.out.println(event.serializationID);
-//					}
-//				}
+//// to here
 			}
 //LIVE			
 //			System.out.println("\n Entered \t"+addr);
@@ -335,21 +328,17 @@ public class Cache extends SimulationElement {
 		switch (event.getRequestType()) {
 			case Cache_Read:{
 				noOfRequests++;
-
-//				
-				
+			
 //				System.out.println("\n l1oraclecheck"+check);
-				//				containingExecEngine =	(OutOrderExecutionEngine)this.containingMemSys.getCore().getExecEngine();
+//				uncomment from here
 				if(this.isL1cache() && check)
 //				if(this.isL1cache())
 				{
-					
-				handleAccessOracleExperiment(addr, requestType, event);
-				
-//					handleOraleExperiment(addr, requestType, event, false);
+					handleAccessOracleExperiment(addr, requestType, event);
 				break;
 			}
 				else
+//					to here
 				{
 					handleAccess(addr, requestType, event);
 					break;
