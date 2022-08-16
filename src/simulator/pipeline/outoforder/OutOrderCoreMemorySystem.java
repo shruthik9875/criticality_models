@@ -14,10 +14,12 @@ import memorysystem.CoreMemorySystem;
 import memorysystem.LSQEntryContainingEvent;
 import memorysystem.coherence.Directory;
 
+import config.SystemConfig;
+
 public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 	
 	OutOrderExecutionEngine containingExecEngine;
-
+	
 	public OutOrderCoreMemorySystem(Core core) {
 		super(core);
 		core.getExecEngine().setCoreMemorySystem(this);
@@ -46,9 +48,9 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 		this.iCache.getPort().put(addressEvent);
 	}
 	
-	public void allocateLSQEntry(boolean isLoad, long address, ReorderBufferEntry robEntry)
+	public void allocateLSQEntry(boolean isLoad, long address, ReorderBufferEntry robEntry, long PC)
 	{
-		robEntry.setLsqEntry(lsqueue.addEntry(isLoad, address, robEntry));
+		robEntry.setLsqEntry(lsqueue.addEntry(isLoad, address, robEntry, PC));
 	}
 	
 	//To issue the request to LSQ
@@ -91,7 +93,7 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 	
 	//To issue the request directly to L1 cache
 	public boolean issueRequestToL1Cache(RequestType requestType, 
-											long address)
+											long address, long PC)
 	{
 		if(l1Cache.AMAT != -1)
 		{
@@ -104,8 +106,43 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 			return true;
 		}
 		
+		
+		
+		
+//		if(containingExecEngine.getCore().getCoreConfig().l1OracleExperiment == false
+//				|| requestType == RequestType.Cache_Write
+//				|| containingExecEngine.criticalitySubsystem.isCritical(containingExecEngine.criticalitySubsystem.predictApportionedSlack(PC)))
+//				|| containingExecEngine.criticalitySubsystem.isCritical(containingExecEngine.criticalitySubsystem.predictGlobalSlack(PC)))
+//		{
+//			AddressCarryingEvent addressEvent = new AddressCarryingEvent(getCore().getEventQueue(),
+//				0, this, l1Cache, requestType, address);		
+//			
+//			if(l1Cache.isBusy(address)) {
+//				return false;
+//			}
+//			
+//			this.l1Cache.getPort().put(addressEvent);
+//		}
+//		else
+//		{
+//			AddressCarryingEvent addressEvent = new AddressCarryingEvent(getCore().getEventQueue(),
+//					0, this, l1Cache.nextLevel, requestType, address);		
+//				
+//			if(l1Cache.nextLevel.isBusy(address)) {
+//				return false;
+//			}
+//			
+//			this.l1Cache.nextLevel.getPort().put(addressEvent);
+//			
+////			Aman
+//			SystemConfig.numL1AccessesBypassed++;
+//			if(l1Cache.access(address) != null)
+//				SystemConfig.numL1HitsBypassed++;
+////			Aman~
+//		}
+		
 		AddressCarryingEvent addressEvent = new AddressCarryingEvent(getCore().getEventQueue(),
-			0, this, l1Cache, requestType, address);		
+			0, this, l1Cache, requestType, address, PC);		
 		
 		if(l1Cache.isBusy(address)) {
 			return false;
@@ -124,7 +161,6 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 		}
 		
 		this.l1Cache.getPort().put(addressEvent);		
-				
 		return true;
 	}
 	
@@ -182,14 +218,14 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 		}
 		
 		//if response comes from l1Cache, inform memunit
-		else if(memResponse.getRequestingElement() == l1Cache)
+		else if(memResponse.getRequestingElement() == l1Cache || memResponse.getRequestingElement() == l1Cache.nextLevel)
 		{
 			lsqueue.handleMemResponse(address);
 		}
 		
 		else
 		{
-			misc.Error.showErrorAndExit("mem response received by outordercoreMemSys from unkown object : " + memResponse.getRequestingElement());
+//			misc.Error.showErrorAndExit("mem response received by outordercoreMemSys from unkown object : " + memResponse.getRequestingElement());
 		}
 	}
 	

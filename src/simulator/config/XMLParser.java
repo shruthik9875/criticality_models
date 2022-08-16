@@ -757,6 +757,7 @@ public class XMLParser
 				core.LEAPower = getEnergyConfig(leaElmnt);
 				
 				Element criticalityElmnt = (Element)(coreElmnt.getElementsByTagName("Criticality")).item(0);
+				core.slackThresholdForCriticality = Integer.parseInt(getImmediateString("SlackThresholdForCriticality", criticalityElmnt));
 				String graphModelString = getImmediateString("GraphModel", criticalityElmnt);
 				if(graphModelString.equalsIgnoreCase("Fields"))
 				{
@@ -824,8 +825,15 @@ public class XMLParser
 				core.counterWidth = Integer.parseInt(getImmediateString("CounterWidth", criticalityElmnt));
 				core.numEntriesPredictorTable = Integer.parseInt(getImmediateString("NumEntriesPredictorTable", criticalityElmnt));
 				core.counterThreshold = Integer.parseInt(getImmediateString("CounterThreshold", criticalityElmnt));
+//				increment and decrement tags added by aman
+				core.incrementby = Integer.parseInt(getImmediateString("Increment", criticalityElmnt));
+				core.decrementby = Integer.parseInt(getImmediateString("Decrement", criticalityElmnt));
+				core.periodicReset = Boolean.parseBoolean(getImmediateString("PeriodicReset", criticalityElmnt));
+				core.resetPeriod = Long.parseLong(getImmediateString("ResetPeriod", criticalityElmnt));
 				core.criticalityDump = Boolean.parseBoolean(getImmediateString("CriticalityDump", criticalityElmnt));
 				core.graphSnapshot = Boolean.parseBoolean(getImmediateString("GraphSnapshot", criticalityElmnt));
+				core.l1OracleExperiment = Boolean.parseBoolean(getImmediateString("L1OracleExperiment", criticalityElmnt));
+				core.criticalityBitVector = Boolean.parseBoolean(getImmediateString("CriticalityBitVector", criticalityElmnt));
 				
 				//set Branch Predictor Parameters
 				core.branchPredictor = new BranchPredictorConfig();

@@ -58,7 +58,7 @@ public class MemUnitIn_MII extends SimulationElement{
 					//issue load request
 					boolean memReqIssued = containingExecutionEngine.multiIssueInorderCoreMemorySystem.issueRequestToL1Cache(
 							RequestType.Cache_Read,
-							ins.getSourceOperand1MemValue());
+							ins.getSourceOperand1MemValue(),ins.getCISCProgramCounter());
 
 					if(memReqIssued == false)
 					{
@@ -72,7 +72,8 @@ public class MemUnitIn_MII extends SimulationElement{
 				{
 					boolean memReqIssued = containingExecutionEngine.multiIssueInorderCoreMemorySystem.issueRequestToL1Cache(
 							RequestType.Cache_Write,
-							ins.getSourceOperand1MemValue());
+							ins.getSourceOperand1MemValue(),
+							ins.getCISCProgramCounter());
 
 					if(memReqIssued == false)
 					{

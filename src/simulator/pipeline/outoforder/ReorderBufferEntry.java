@@ -29,10 +29,12 @@ public class ReorderBufferEntry {
 	private boolean isWriteBackDone2;
 	private IWEntry associatedIWEntry;
 	private LSQEntry lsqEntry = null;
+	public boolean receivedValueThroughLSQForward;
 	
 	public long issueTime;
 	public long executionCompleteTime;
 	public boolean isMispredictedBranch;
+	public boolean isMispredictedPredicate;
 	
 	int pos;
 	
@@ -276,6 +278,7 @@ public class ReorderBufferEntry {
 		this.issueTime = source.issueTime;
 		this.executionCompleteTime = source.executionCompleteTime;
 		this.isMispredictedBranch = source.isMispredictedBranch;
+		this.receivedValueThroughLSQForward = source.receivedValueThroughLSQForward;
 	}
 
 }

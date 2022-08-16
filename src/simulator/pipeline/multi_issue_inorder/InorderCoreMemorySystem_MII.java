@@ -26,14 +26,14 @@ public class InorderCoreMemorySystem_MII extends CoreMemorySystem {
 	//To issue the request directly to L1 cache
 	//missPenalty field has been added to accomodate the missPenalty incurred due to TLB miss
 	public boolean issueRequestToL1Cache(RequestType requestType, 
-											long address)
+											long address,long PC)
 	{
 		if(l1Cache.AMAT != -1)
 		{
 			if(requestType == RequestType.Cache_Read)
 			{
 				AddressCarryingEvent addressEvent = new AddressCarryingEvent(getCore().getEventQueue(),
-						l1Cache.AMAT*getCore().getStepSize(), l1Cache, this, RequestType.Mem_Response, address);
+						l1Cache.AMAT*getCore().getStepSize(), l1Cache, this, RequestType.Mem_Response, address, PC);
 				this.getPort().put(addressEvent);
 			}
 			return true;
@@ -44,7 +44,7 @@ public class InorderCoreMemorySystem_MII extends CoreMemorySystem {
 		int tlbMissPenalty = performDTLBLookup(address, inorderPipeline);
 		
 		AddressCarryingEvent addressEvent = new AddressCarryingEvent(getCore().getEventQueue(),
-			tlbMissPenalty, this, l1Cache, requestType, address);
+			tlbMissPenalty, this, l1Cache, requestType, address, PC);
 		
 		if(l1Cache.isBusy(address)) {
 			return false;

@@ -140,14 +140,15 @@ public class DecodeLogic extends SimulationElement {
 					newInstruction.getOperationType() == OperationType.store)
 			{
 				boolean isLoad;
-				if (newInstruction.getOperationType() == OperationType.load)
+				if (newInstruction.getOperationType() == OperationType.load){
 					isLoad = true;
+				}
 				else
 					isLoad = false;
 					
 				containingExecutionEngine.getCoreMemorySystem().allocateLSQEntry(isLoad, 
 						newROBEntry.getInstruction().getSourceOperand1MemValue(),
-						newROBEntry);
+						newROBEntry, newROBEntry.getInstruction().getCISCProgramCounter());
 			}
 			
 			if(newInstruction.getOperationType() == OperationType.cpuid)

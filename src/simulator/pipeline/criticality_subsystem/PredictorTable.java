@@ -10,9 +10,11 @@ public class PredictorTable {
 	int counterWidth;
 	int counterThreshold;
 	int maxCounterValue;
+	int incrementby;
+	int decrementby;
 	Random randGenerator;
 	
-	public PredictorTable(CounterModel counterModel, int numEntries, int counterWidth, int counterThreshold)
+	public PredictorTable(CounterModel counterModel, int numEntries, int counterWidth, int counterThreshold, int incrementby, int decrementby)
 	{
 		this.counterModel = counterModel;
 		if(counterModel == CounterModel.Probabilistic)
@@ -21,7 +23,16 @@ public class PredictorTable {
 		this.counterWidth = counterWidth;
 		this.counterThreshold = counterThreshold;
 		this.maxCounterValue = (int)(Math.pow(2, counterWidth) - 1);
+		this.incrementby=incrementby;
+		this.decrementby=decrementby;
 		table = new int[numEntries];
+	}
+	
+	public int getNumEntries() {
+		return numEntries;
+	}
+	public int getCounterThreshold() {
+		return counterThreshold;
 	}
 	
 	public void train(long PC, boolean increment)
@@ -32,15 +43,15 @@ public class PredictorTable {
 		{
 			if(increment)
 			{
-				if(table[(int)(PC%numEntries)] < maxCounterValue-8)
-					table[(int)(PC%numEntries)]+=8;
+				if(table[(int)(PC%numEntries)] < maxCounterValue-incrementby)
+					table[(int)(PC%numEntries)]+=incrementby;
 				else
 					table[(int)(PC%numEntries)] = maxCounterValue;
 			}
 			else
 			{
 				if(table[(int)(PC%numEntries)] > 0)
-					table[(int)(PC%numEntries)]--;
+					table[(int)(PC%numEntries)]-=decrementby;
 			}
 			break;
 		}
@@ -92,7 +103,7 @@ public class PredictorTable {
 		{
 		case Fields:
 		{
-			if(table[(int)(PC%numEntries)] > counterThreshold)
+			if(table[(int)(PC%numEntries)] >= counterThreshold)
 				return 1;
 			else
 				return 0;
@@ -100,7 +111,7 @@ public class PredictorTable {
 		
 		case UpDown:
 		{
-			if(table[(int)(PC%numEntries)] > counterThreshold)
+			if(table[(int)(PC%numEntries)] >= counterThreshold)
 				return 1;
 			else
 				return 0;

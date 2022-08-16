@@ -22,6 +22,8 @@ import memorysystem.nuca.NucaCache;
 import memorysystem.nuca.NucaCache.NucaType;
 import net.NocInterface;
 import net.Router;
+import pipeline.criticality_subsystem.Graph;
+import pipeline.outoforder.OutOrderExecutionEngine;
 import config.CoreConfig;
 import config.EmulatorConfig;
 import config.EnergyConfig;
@@ -33,6 +35,7 @@ import emulatorinterface.translator.qemuTranslationCache.TranslatedInstructionCa
 
 import dram.MainMemoryDRAMController;
 import config.MainMemoryConfig;
+//import CriticalitySubsystem.Graph.java
 
 public class Statistics {
 	
@@ -516,6 +519,41 @@ public class Statistics {
 		
 		//outputFileWriter.write("\n" + name + " Evictions\t=\t" + evictions);
 		outputFileWriter.write("\n");
+		
+		if(name.contains("L1[0]") /*&& ArchitecturalComponent.getCore(0).coreConfig.l1OracleExperiment == true*/)
+		{
+			Cache c = ArchitecturalComponent.getCore(0).getExecEngine().getCoreMemorySystem().getL1Cache();
+			outputFileWriter.write("\nL1 read requests =\t" + c.noOfReadRequests);
+			outputFileWriter.write("\nL1 read hits =\t" + c.noOfReadHits);
+			outputFileWriter.write("\nL1 hits forced to miss =\t"+(c.NCL1HitsConvertedToMisses + c.NCL1HitsConvertedToHalfMisses));
+			outputFileWriter.write("\nL1 hits forced to go to L2 =\t"+(c.NCL1HitsConvertedToMisses));
+			outputFileWriter.write("\nL1 hits forced to wait for ongoing NC access to complete =\t"+(c.NCL1HitsConvertedToHalfMisses));
+			outputFileWriter.write("\nL1 fraction of L1 reads converted =\t"+((double)c.NCL1HitsConvertedToMisses + (double)c.NCL1HitsConvertedToHalfMisses)/c.noOfReadRequests);
+			outputFileWriter.write("\nL1 fraction of L1 read hits converted =\t"+((double)c.NCL1HitsConvertedToMisses + (double)c.NCL1HitsConvertedToHalfMisses)/((double)c.noOfReadHits + (double)c.NCL1HitsConvertedToMisses + (double)c.NCL1HitsConvertedToHalfMisses));
+	
+			Graph criticalityModule = ((OutOrderExecutionEngine)ArchitecturalComponent.getCore(0).getExecEngine()).criticalitySubsystem.graph;
+			outputFileWriter.write("\n\nloads in the pipeline");
+			outputFileWriter.write("\nnumLoads =\t"+criticalityModule.numLoads_total);
+			outputFileWriter.write("\nnumCriticalLoads =\t"+criticalityModule.numCriticalLoads_total);
+			outputFileWriter.write("\nnumCriticalLoadsPredictedCorrectly =\t"+criticalityModule.numCriticalLoadsPredictedCorrectly_total);
+			outputFileWriter.write("\nnumCriticalLoadsPredictedIncorrectly =\t"+criticalityModule.numCriticalLoadsPredictedIncorrectly_total);
+			outputFileWriter.write("\nnumNonCriticalLoads =\t"+(criticalityModule.numLoads_total-criticalityModule.numCriticalLoads_total));
+			outputFileWriter.write("\nnumNonCriticalLoadsPredictedCorrectly =\t"+criticalityModule.numNonCriticalLoadsPredictedCorrectly_total);
+			outputFileWriter.write("\nnumNonCriticalLoadsPredictedIncorrectly =\t"+criticalityModule.numNonCriticalLoadsPredictedIncorrectly_total);
+			outputFileWriter.write("\nnon critical load prediction precision =\t" + (((double)criticalityModule.numNonCriticalLoadsPredictedCorrectly_total)/(((double)criticalityModule.numNonCriticalLoadsPredictedCorrectly_total) + ((double)criticalityModule.numCriticalLoadsPredictedIncorrectly_total))));
+			outputFileWriter.write("\nnon critical load prediction recall =\t" + (((double)criticalityModule.numNonCriticalLoadsPredictedCorrectly_total)/(((double)criticalityModule.numNonCriticalLoadsPredictedCorrectly_total) + ((double)criticalityModule.numNonCriticalLoadsPredictedIncorrectly_total))));
+
+			outputFileWriter.write("\n\nloads that reached the L1");
+			outputFileWriter.write("\nnumLoads =\t"+criticalityModule.numLoads_wentToCache);
+			outputFileWriter.write("\nnumCriticalLoads =\t"+criticalityModule.numCriticalLoads_wentToCache);
+			outputFileWriter.write("\nnumCriticalLoadsPredictedCorrectly =\t"+criticalityModule.numCriticalLoadsPredictedCorrectly_wentToCache);
+			outputFileWriter.write("\nnumCriticalLoadsPredictedIncorrectly =\t"+criticalityModule.numCriticalLoadsPredictedIncorrectly_wentToCache);
+			outputFileWriter.write("\nnumNonCriticalLoads =\t"+(criticalityModule.numLoads_wentToCache-criticalityModule.numCriticalLoads_wentToCache));
+			outputFileWriter.write("\nnumNonCriticalLoadsPredictedCorrectly =\t"+criticalityModule.numNonCriticalLoadsPredictedCorrectly_wentToCache);
+			outputFileWriter.write("\nnumNonCriticalLoadsPredictedIncorrectly =\t"+criticalityModule.numNonCriticalLoadsPredictedIncorrectly_wentToCache);
+			outputFileWriter.write("\nnon critical load prediction precision =\t" + (((double)criticalityModule.numNonCriticalLoadsPredictedCorrectly_wentToCache)/(((double)criticalityModule.numNonCriticalLoadsPredictedCorrectly_wentToCache) + ((double)criticalityModule.numCriticalLoadsPredictedIncorrectly_wentToCache))));
+			outputFileWriter.write("\nnon critical load prediction recall =\t" + (((double)criticalityModule.numNonCriticalLoadsPredictedCorrectly_wentToCache)/(((double)criticalityModule.numNonCriticalLoadsPredictedCorrectly_wentToCache) + ((double)criticalityModule.numNonCriticalLoadsPredictedIncorrectly_wentToCache))));
+		}
 	}
 	
 	static void printCacheStats(Cache c) throws IOException

@@ -73,7 +73,7 @@ public class LSQ extends SimulationElement
 		}
 	}
 
-	public LSQEntry addEntry(boolean isLoad, long address, ReorderBufferEntry robEntry) //To be accessed at the time of allocating the entry
+	public LSQEntry addEntry(boolean isLoad, long address, ReorderBufferEntry robEntry, long PC) //To be accessed at the time of allocating the entry
 	{
 		noOfMemRequests++;
 		LSQEntry.LSQEntryType type = (isLoad) ? LSQEntry.LSQEntryType.LOAD 
@@ -95,6 +95,8 @@ public class LSQ extends SimulationElement
 		entry.setType(type);
 		entry.setRobEntry(robEntry);
 		entry.setAddr(address);
+		entry.setPC(PC);
+		robEntry.receivedValueThroughLSQForward = false;
 
 		if (isLoad)
 		{
@@ -168,7 +170,10 @@ public class LSQ extends SimulationElement
 						entry.setForwarded(true);
 						NoOfForwards++;
 						if (entry.getRobEntry() != null && !entry.getRobEntry().getExecuted())
+						{
 							((OutOrderCoreMemorySystem)containingMemSys).sendExecComplete(entry.getRobEntry());
+							entry.getRobEntry().receivedValueThroughLSQForward = true;
+						}
 						return LSQSearchStatus.Forwarded;
 					}
 					else
@@ -214,7 +219,10 @@ public class LSQ extends SimulationElement
 					{
 						tmpEntry.setForwarded(true);
 						if (tmpEntry.getRobEntry() != null && !tmpEntry.getRobEntry().getExecuted())
+						{
 							((OutOrderCoreMemorySystem)containingMemSys).sendExecComplete(tmpEntry.getRobEntry());
+							tmpEntry.getRobEntry().receivedValueThroughLSQForward = true;
+						}
 
 						NoOfForwards++;
 					}
@@ -413,8 +421,8 @@ public class LSQ extends SimulationElement
 		
 		if(lsqEntry.isForwarded())
 			return;
-
-		boolean requestIssued = this.containingMemSys.issueRequestToL1Cache(RequestType.Cache_Read, lsqEntry.getAddr());
+//figure how to call this into cache.java
+		boolean requestIssued = this.containingMemSys.issueRequestToL1Cache(RequestType.Cache_Read, lsqEntry.getAddr(), lsqEntry.getPC());
 
 		if(requestIssued == false)
 		{
@@ -504,7 +512,7 @@ committed
 
 				boolean requestIssued =
 						containingMemSys.issueRequestToL1Cache(RequestType.Cache_Write,
-								tmpEntry.getAddr());
+								tmpEntry.getAddr(),lsqEntry.getPC());
 
 				if(requestIssued == false)
 				{

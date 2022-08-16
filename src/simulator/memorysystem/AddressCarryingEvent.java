@@ -16,15 +16,26 @@ public class AddressCarryingEvent extends Event implements Cloneable
 	public int hopLength;
 	public int dn_status=-1; //-1=initial, 1=broadcast, 2=hit, 3=miss
 	public Event parentEvent=null;
+	public long PC;
+	public AddressCarryingEvent(EventQueue eventQ, long eventTime,
+			SimulationElement requestingElement,
+			SimulationElement processingElement,
+			RequestType requestType, long address, long PC) {
+		super(eventQ, eventTime, requestingElement, processingElement,
+				requestType, -1);
+		this.PC=PC;
+		this.address = address;
+	}
+	
 	public AddressCarryingEvent(EventQueue eventQ, long eventTime,
 			SimulationElement requestingElement,
 			SimulationElement processingElement,
 			RequestType requestType, long address) {
 		super(eventQ, eventTime, requestingElement, processingElement,
 				requestType, -1);
+//		this.PC=PC;
 		this.address = address;
 	}
-	
 	public AddressCarryingEvent()
 	{
 		super(null, -1, null, null, RequestType.Cache_Read, -1);
@@ -65,6 +76,13 @@ public class AddressCarryingEvent extends Event implements Cloneable
 		this.address = address;
 	}
 	
+	public long getPC() {
+		return PC;
+	}
+	
+	public void setPC(long PC) {
+		this.PC=PC;
+	}
 	
 	public void dump()
 	{

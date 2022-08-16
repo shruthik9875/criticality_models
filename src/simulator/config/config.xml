@@ -78,7 +78,7 @@ TDP = 15W
 		<pinpointsFile>/mnt/srishtistr0/scratch/rajshekar/tejas/PinPoints_working_directory/soplex.test.Data/t.sorted</pinpointsFile>
 		<NumInsToIgnore>00000000</NumInsToIgnore>	<!--Ignores these many profilable instructions from the start of the program-->
 		<subsetSim>true</subsetSim>
-		<subsetSimSize>1000000</subsetSimSize>
+		<subsetSimSize>10000000</subsetSimSize>
 		<markerFunctions>false</markerFunctions>
 		<startSimMarker>add</startSimMarker>
 		<endSimMarker>sub</endSimMarker>
@@ -222,7 +222,6 @@ TDP = 15W
 					<LeakageEnergy>0.0075</LeakageEnergy>
 					<DynamicEnergy>0.0207</DynamicEnergy>
 				</Vector>
-				
 			</RegisterFile>
 			
 			<ExecutionCoreNumPorts>8</ExecutionCoreNumPorts>
@@ -463,15 +462,22 @@ TDP = 15W
 			<Cache name="L2" nextLevel="L3" type="L2Cache_256K_4"/>
 			
 			<Criticality>
-				<GraphModel>Proposed1</GraphModel>
+				<SlackThresholdForCriticality>12</SlackThresholdForCriticality>
+				<GraphModel>Fields</GraphModel>
 				<WindowSize>448</WindowSize>
-				<ApportioningStrategy>FixedEquallyApportioned</ApportioningStrategy>
-				<CounterModel>Fields</CounterModel>
-				<CounterWidth>6</CounterWidth>
+				<ApportioningStrategy>None</ApportioningStrategy>
+				<CounterModel>UpDown</CounterModel>
+				<CounterWidth>2</CounterWidth>
 				<NumEntriesPredictorTable>16384</NumEntriesPredictorTable>
-				<CounterThreshold>8</CounterThreshold>
-				<CriticalityDump>true</CriticalityDump>
-				<GraphSnapshot>true</GraphSnapshot>
+				<CounterThreshold>3</CounterThreshold>
+				<Increment>1</Increment>
+				<Decrement>1</Decrement>
+				<PeriodicReset>true</PeriodicReset>
+				<ResetPeriod>100000</ResetPeriod> <!-- CATCH says reset counters every 100k instructions -->
+				<CriticalityDump>false</CriticalityDump>
+				<GraphSnapshot>false</GraphSnapshot>
+				<L1OracleExperiment>true</L1OracleExperiment>
+				<CriticalityBitVector>false</CriticalityBitVector>
 			</Criticality>
 		</Core>
 		

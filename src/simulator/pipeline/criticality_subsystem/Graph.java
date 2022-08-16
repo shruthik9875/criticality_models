@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 import config.SimulationConfig;
+
 import generic.Core;
 import generic.Instruction;
 import generic.OperationType;
@@ -32,6 +33,38 @@ public class Graph {
 	
 	HashMap<Long, SlackCounters> slackCountsForDump;
 	int slideCount;
+	
+	public long numberOfCriticalNodes;
+	public long numberOfCriticalENodes;
+	public long numberOfDDLastArrivingNodes;
+	public long numberOfDDCriticalNodes;
+	public long numberOfEDLastArrivingNodes;
+	public long numberOfEDCriticalNodes;
+	public long numberOfCDLastArrivingNodes;
+	public long numberOfCDCriticalNodes;
+	public long numberOfEELastArrivingNodes;
+	public long numberOfEECriticalNodes;
+	public long numberOfCCLastArrivingNodes;
+	public long numberOfCCCriticalNodes;
+	public long edgewiseCriticalCounts[];
+	public FileWriter ENodeSlack0File;
+	public FileWriter ENodeSlackL2File;
+	public FileWriter AnyNodeSlack0File;
+	public FileWriter AnyNodeSlackL2File;
+	
+	public long numLoads_total;
+	public long numCriticalLoads_total;
+	public long numCriticalLoadsPredictedCorrectly_total;
+	public long numCriticalLoadsPredictedIncorrectly_total;
+	public long numNonCriticalLoadsPredictedCorrectly_total;
+	public long numNonCriticalLoadsPredictedIncorrectly_total;
+	
+	public long numLoads_wentToCache;
+	public long numCriticalLoads_wentToCache;
+	public long numCriticalLoadsPredictedCorrectly_wentToCache;
+	public long numCriticalLoadsPredictedIncorrectly_wentToCache;
+	public long numNonCriticalLoadsPredictedCorrectly_wentToCache;
+	public long numNonCriticalLoadsPredictedIncorrectly_wentToCache;
 	
 	public int startIndex, endIndex, increment;
 	
@@ -86,8 +119,38 @@ public class Graph {
 		
 		insertCounter = 0;
 		
+		
+		
 		if(containingCore.getCoreConfig().criticalityDump)
 			slackCountsForDump = new HashMap<Long, SlackCounters>();
+		
+//		Below code was added on April 25/22
+		if(containingCore.getCoreConfig().criticalityBitVector)
+		{
+			try {
+				StringBuilder dumpfilename = new StringBuilder();
+				dumpfilename.append(SimulationConfig.outputFileName);
+				dumpfilename.append("_ENodeSlack0.txt");				
+				ENodeSlack0File = new FileWriter(dumpfilename.toString());
+				
+				dumpfilename = new StringBuilder();
+				dumpfilename.append(SimulationConfig.outputFileName);
+				dumpfilename.append("_ENodeSlackL2.txt");				
+				ENodeSlackL2File = new FileWriter(dumpfilename.toString());
+				
+				dumpfilename = new StringBuilder();
+				dumpfilename.append(SimulationConfig.outputFileName);
+				dumpfilename.append("_AnyNodeSlack0.txt");				
+				AnyNodeSlack0File = new FileWriter(dumpfilename.toString());
+				
+				dumpfilename = new StringBuilder();
+				dumpfilename.append(SimulationConfig.outputFileName);
+				dumpfilename.append("_AnyNodeSlackL2.txt");				
+				AnyNodeSlackL2File = new FileWriter(dumpfilename.toString());
+			} catch (IOException e) {
+				System.err.println("criticality bit vector dump: file write error");
+			}				
+		}
 	}
 	
 	public void slideWindow()
@@ -446,6 +509,240 @@ public class Graph {
 					counter.apportionedSlackCounts[SlackCounters.counterSize-1]++;
 			}
 		}
+		
+		for(int i = startIndex; i < endIndex; i = i + increment)
+		{
+			if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load)
+			{
+				numLoads_total++;
+				
+				boolean isActuallyCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.isCritical(nodes[i].globalSlack);
+				boolean isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.criticalityPredictorTable.predict(nodes[i].robEntry.getInstruction().getCISCProgramCounter())==1?true:false;//((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.isCritical(((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.predictGlobalSlack(nodes[i].robEntry.getInstruction().getCISCProgramCounter()));
+				
+				if(isActuallyCritical) {
+					numCriticalLoads_total++;
+				}					
+				
+				if(isActuallyCritical)
+				{
+					if(isPredictedCritical)
+						numCriticalLoadsPredictedCorrectly_total++;
+					else
+						numCriticalLoadsPredictedIncorrectly_total++;
+				}
+				else
+				{
+					if(isPredictedCritical)
+						numNonCriticalLoadsPredictedIncorrectly_total++;
+					else
+						numNonCriticalLoadsPredictedCorrectly_total++;
+				}
+				
+				if(nodes[i].robEntry.receivedValueThroughLSQForward == false)
+				{
+					numLoads_wentToCache++;
+					
+					if(isActuallyCritical)
+						numCriticalLoads_wentToCache++;
+					
+					if(isActuallyCritical)
+					{
+						if(isPredictedCritical)
+							numCriticalLoadsPredictedCorrectly_wentToCache++;
+						else
+							numCriticalLoadsPredictedIncorrectly_wentToCache++;
+					}
+					else
+					{
+						if(isPredictedCritical)
+							numNonCriticalLoadsPredictedIncorrectly_wentToCache++;
+						else
+							numNonCriticalLoadsPredictedCorrectly_wentToCache++;
+					}
+				}
+			}
+			
+			if(nodes[i].globalSlack == 0)
+			{
+				numberOfCriticalENodes++;
+			}
+			
+			if(graphModel == GraphModel.Fields
+					&& (nodes[i-1].globalSlack == 0 || nodes[i].globalSlack == 0 || nodes[i+1].globalSlack == 0))
+			{
+				numberOfCriticalNodes++;
+			}
+			
+			if(containingCore.getCoreConfig().criticalityBitVector)
+			{
+				try {
+					if(nodes[i].globalSlack == 0)
+					{
+						ENodeSlack0File.write("1");
+					}
+					else
+					{
+						ENodeSlack0File.write("0");
+					}
+					
+					if(graphModel == GraphModel.Fields
+							&& (nodes[i-1].globalSlack == 0 || nodes[i].globalSlack == 0 || nodes[i+1].globalSlack == 0))
+					{
+						AnyNodeSlack0File.write("1");
+					}
+					else
+					{
+						AnyNodeSlack0File.write("0");
+					}
+				
+					int dataAccessHeirarchyLatency = (int)((containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getLatency()
+							+ containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getLatency())/containingCore.getStepSize());
+					if(nodes[i].globalSlack <= dataAccessHeirarchyLatency)
+					{
+						ENodeSlackL2File.write("1");
+					}
+					else
+					{
+						ENodeSlackL2File.write("0");
+					}
+					
+					if(graphModel == GraphModel.Fields
+							&& (nodes[i-1].globalSlack <= dataAccessHeirarchyLatency || nodes[i].globalSlack <= dataAccessHeirarchyLatency || nodes[i+1].globalSlack <= dataAccessHeirarchyLatency))
+					{
+						AnyNodeSlackL2File.write("1");
+					}
+					else
+					{
+						AnyNodeSlackL2File.write("0");
+					}
+				}
+				catch(IOException e) {
+					System.err.println("criticality bit vector: write error");
+				}				
+			}
+			
+			// frequency counts of each edge type
+			if(graphModel == GraphModel.Fields)
+			{
+				int index = 0;
+				
+				int DNode = i-1;
+				int lastArrivingEdgeNode = -1;
+				int lastArrivingEdgeTime = -1;
+				for(int j = 0; j < DNode; j++)
+				{
+					if(edges[j][DNode] != -1)
+					{
+						if(nodes[j].ASAPSchedule + edges[j][DNode] > lastArrivingEdgeTime)
+						{
+							lastArrivingEdgeTime = nodes[j].ASAPSchedule + edges[j][DNode];
+							lastArrivingEdgeNode = j;
+						}
+						/*else if(nodes[j].ASAPSchedule + edges[j][DNode] == lastArrivingEdgeTime
+								&& j == DNode - ROBSize*3 + 2)
+						{
+							lastArrivingEdgeTime = nodes[j].ASAPSchedule + edges[j][DNode];
+							lastArrivingEdgeNode = j;
+						}*/
+					}
+				}
+				if(edges[DNode-3][DNode] != -1
+						&& lastArrivingEdgeTime == nodes[DNode-3].ASAPSchedule + edges[DNode-3][DNode])
+				{
+					numberOfDDLastArrivingNodes++;
+					if(nodes[DNode].globalSlack == 0/* || nodes[DNode+1].globalSlack == 0 || nodes[DNode+2].globalSlack == 0*/)
+					{
+						numberOfDDCriticalNodes++;
+						index += 1;
+					}
+				}
+				if(edges[DNode-2][DNode] != -1
+						&& lastArrivingEdgeTime == nodes[DNode-2].ASAPSchedule + edges[DNode-2][DNode])
+				{
+					numberOfEDLastArrivingNodes++;
+					if(nodes[DNode].globalSlack == 0/* || nodes[DNode+1].globalSlack == 0 || nodes[DNode+2].globalSlack == 0*/)
+					{
+						numberOfEDCriticalNodes++;
+						index += 2;
+					}
+				}
+				if(edges[DNode-ROBSize*3+2][DNode] != -1
+						&& lastArrivingEdgeTime == nodes[DNode-ROBSize*3+2].ASAPSchedule + edges[DNode-ROBSize*3+2][DNode])
+				{
+					numberOfCDLastArrivingNodes++;
+					if(nodes[DNode].globalSlack == 0/* || nodes[DNode+1].globalSlack == 0 || nodes[DNode+2].globalSlack == 0*/)
+					{
+						numberOfCDCriticalNodes++;
+						index += 4;
+					}
+				}
+				
+				int ENode = i;
+				lastArrivingEdgeNode = -1;
+				lastArrivingEdgeTime = -1;
+				for(int j = 0; j < ENode; j++)
+				{
+					if(edges[j][ENode] != -1)
+					{
+						if(nodes[j].ASAPSchedule + edges[j][ENode] > lastArrivingEdgeTime)
+						{
+							lastArrivingEdgeTime = nodes[j].ASAPSchedule + edges[j][ENode];
+							lastArrivingEdgeNode = j;
+						}
+						else if(nodes[j].ASAPSchedule + edges[j][ENode] == lastArrivingEdgeTime
+								&& j == ENode - 3)
+						{
+							lastArrivingEdgeTime = nodes[j].ASAPSchedule + edges[j][ENode];
+							lastArrivingEdgeNode = j;
+						}
+					}
+				}
+				if(lastArrivingEdgeNode%3 == 1)
+				{
+					numberOfEELastArrivingNodes++;
+					if(/*nodes[ENode-1].globalSlack == 0 || */nodes[ENode].globalSlack == 0/* || nodes[ENode+1].globalSlack == 0*/)
+					{
+						numberOfEECriticalNodes++;
+						index += 8;
+					}
+				}
+				
+				int CNode = i+1;
+				lastArrivingEdgeNode = -1;
+				lastArrivingEdgeTime = -1;
+				for(int j = 0; j < CNode; j++)
+				{
+					if(edges[j][CNode] != -1)
+					{
+						if(nodes[j].ASAPSchedule + edges[j][CNode] > lastArrivingEdgeTime)
+						{
+							lastArrivingEdgeTime = nodes[j].ASAPSchedule + edges[j][CNode];
+							lastArrivingEdgeNode = j;
+						}
+						else if(nodes[j].ASAPSchedule + edges[j][CNode] == lastArrivingEdgeTime
+								&& j == CNode - 3)
+						{
+							lastArrivingEdgeTime = nodes[j].ASAPSchedule + edges[j][CNode];
+							lastArrivingEdgeNode = j;
+						}
+					}
+				}
+				if(lastArrivingEdgeNode == CNode - 3)
+				{
+					numberOfCCLastArrivingNodes++;
+					if(/*nodes[CNode-2].globalSlack == 0 || nodes[CNode-1].globalSlack == 0 || */nodes[CNode].globalSlack == 0)
+					{
+						numberOfCCCriticalNodes++;
+						index += 16;
+					}
+				}
+				
+//				if(nodes[i-1].globalSlack == 0 || nodes[i].globalSlack == 0 || nodes[i+1].globalSlack == 0)
+//					edgewiseCriticalCounts[index]++;
+			}
+		}
+		
+		//some sanity checks
 
 		if(graphModel != GraphModel.Fields) //TODO sanity check 1 case happens often in fields. assumed as sane. needs more thought!
 		{

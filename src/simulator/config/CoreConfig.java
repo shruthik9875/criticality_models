@@ -164,6 +164,7 @@ public class CoreConfig
 	public int[] LEAPortNumbers;
 	
 	//criticality
+	public int slackThresholdForCriticality;
 	public GraphModel graphModel;
 	public int windowSize;
 	public ApportioningStrategy apportioningStrategy;
@@ -171,8 +172,15 @@ public class CoreConfig
 	public int counterWidth;
 	public int numEntriesPredictorTable;
 	public int counterThreshold;
+//	increment and decrement tags added by aman
+	public int incrementby;
+	public int decrementby;
+	public boolean periodicReset;
+	public long resetPeriod;
 	public boolean criticalityDump;
 	public boolean graphSnapshot;
+	public static boolean l1OracleExperiment;
+	public boolean criticalityBitVector;
 	
 	public Vector<CacheConfig> coreCacheList = new Vector<CacheConfig>();
 
