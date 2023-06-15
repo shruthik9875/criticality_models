@@ -1,6 +1,7 @@
 package pipeline.outoforder;
 
 import config.SimulationConfig;
+import config.SystemConfig;
 import emulatorinterface.translator.x86.registers.Registers;
 import main.ArchitecturalComponent;
 import main.CustomObjectPool;
@@ -11,6 +12,7 @@ import generic.Core;
 import generic.Event;
 import generic.EventQueue;
 import generic.GenericCircularQueue;
+import generic.GlobalClock;
 import generic.Instruction;
 import generic.OperationType;
 import generic.PortType;
@@ -25,13 +27,14 @@ public class FetchLogic extends SimulationElement {
 	GenericCircularQueue<Instruction>[] inputToPipeline;
 	int inputPipeToReadNext;
 	ICacheBuffer iCacheBuffer;
+	MicroOpCache microOpCache;
 	GenericCircularQueue<Instruction> fetchBuffer;	
 	int fetchWidth;
 	OperationType[] instructionsToBeDropped;
 	boolean sleep;
 	
 	long serialNo;
-	long lastValidIPSeen;
+	long lastValidIPSeen = -1;
 
 	public FetchLogic(Core core, OutOrderExecutionEngine execEngine)
 	{
@@ -39,6 +42,7 @@ public class FetchLogic extends SimulationElement {
 		this.core = core;
 		this.execEngine = execEngine;
 		fetchBuffer = execEngine.getFetchBuffer();
+		microOpCache = execEngine.getMicroOpCache();
 		fetchWidth = core.getDecodeWidth();
 		inputPipeToReadNext = 0;
 		sleep = false;
@@ -77,33 +81,33 @@ public class FetchLogic extends SimulationElement {
 		}
 		
 		Instruction newInstruction;
+
+		if(execEngine.isToStall5())
+			return;
 		
-		if(!execEngine.isToStall1() &&
-				!execEngine.isToStall2() &&
-				!execEngine.isToStall3() &&
-				!execEngine.isToStall4() &&
-				!execEngine.isToStall5() &&
-				!execEngine.isToStall6())
+		//add instructions, for whom "fetch" from iCache has completed, to fetch buffer
+		//decode stage reads from this buffer
+		for(int i = 0; i < fetchWidth; i++)
 		{
-			//add instructions, for whom "fetch" from iCache has completed, to fetch buffer
-			//decode stage reads from this buffer
-			for(int i = 0; i < fetchWidth; i++)
+			if(fetchBuffer.isFull() == true)
 			{
-				if(fetchBuffer.isFull() == true)
-				{
-					break;
-				}
+				break;
+			}
+			
+			newInstruction = iCacheBuffer.getNextInstruction();
+			if(newInstruction != null)
+			{
+				fetchBuffer.enqueue(newInstruction);
 				
-				newInstruction = iCacheBuffer.getNextInstruction();
-				if(newInstruction != null)
+				if(SimulationConfig.debugMode)
 				{
-					fetchBuffer.enqueue(newInstruction);
+					System.out.println("fetched : " + GlobalClock.getCurrentTime()/core.getStepSize() + " : "  + newInstruction);
 				}
-				else
-				{
-					this.core.getExecEngine().incrementInstructionMemStall(1); 
-					break;
-				}
+			}
+			else
+			{
+				this.core.getExecEngine().incrementInstructionMemStall(1); 
+				break;
 			}
 		}
 		
@@ -192,13 +196,31 @@ public class FetchLogic extends SimulationElement {
 				{
 						// The first micro-operation of an instruction has a valid CISC IP. All the subsequent 
 					  	// micro-ops will have IP = -1(meaning invalid). We must not forward this requests to iCache.
+						// If the micro-ops are available in the micro-op cache, we don't need to access the i-cache
+						if(newInstruction.getCISCProgramCounter()!=-1 && newInstruction.getCISCProgramCounter() != lastValidIPSeen
+								&& microOpCache.isPresentInCache(newInstruction.getCISCProgramCounter()) == false)
+						{
+							execEngine.getCoreMemorySystem().issueRequestToInstrCache(newInstruction.getCISCProgramCounter());							
+						}
+						else
+						{
+							iCacheBuffer.fetchComplete[iCacheBuffer.tail] = true;
+							if(newInstruction.getCISCProgramCounter()==-1 || newInstruction.getCISCProgramCounter() == lastValidIPSeen)
+								microOpCache.isPresentInCache(lastValidIPSeen); //accessing micro-op cache just to get the micro-op cache LRU and counters right
+						}
+						
 						if(newInstruction.getCISCProgramCounter()!=-1)
 						{
-							execEngine.getCoreMemorySystem().issueRequestToInstrCache(newInstruction.getCISCProgramCounter());
-							lastValidIPSeen= newInstruction.getCISCProgramCounter();
+							lastValidIPSeen = newInstruction.getCISCProgramCounter();
 						}
-						else {
+						else
+						{
 							newInstruction.setCISCProgramCounter(lastValidIPSeen);
+						}
+						
+						if(SimulationConfig.debugMode)
+						{
+							System.out.println("fetch_initiated : " + GlobalClock.getCurrentTime()/core.getStepSize() + " : "  + newInstruction);
 						}
 				}
 			}
@@ -240,7 +262,8 @@ public class FetchLogic extends SimulationElement {
 	
 	public void processCompletionOfMemRequest(long address)
 	{
-		iCacheBuffer.updateFetchComplete(address);
+		int numberOfMicroOpsUpdated = iCacheBuffer.updateFetchComplete(address);
+		microOpCache.addToCache(address, numberOfMicroOpsUpdated);
 	}
 	
 	public GenericCircularQueue<Instruction>[] getInputToPipeline() {

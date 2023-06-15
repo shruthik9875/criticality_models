@@ -34,7 +34,7 @@ public class LSQEntry
         private boolean valid;
         private boolean issued;
         private boolean forwarded;//Whether the load has got its value or not
-
+        private boolean canBeRemoved;
         private boolean removed; //If the entry has been committed and removed from the LSQ
         
         public enum LSQEntryType {LOAD, STORE};
@@ -46,6 +46,7 @@ public class LSQEntry
                 valid = false;
                 issued = false;
                 forwarded = false;
+                canBeRemoved = false;
                 removed = true;
         }
         
@@ -55,6 +56,7 @@ public class LSQEntry
                 valid = false;
                 issued = false;
                 forwarded = false;
+                canBeRemoved = false;
                 removed = false;
         }
 
@@ -116,6 +118,14 @@ public class LSQEntry
                 
                 this.forwarded = forwarded;
         }
+        
+        public boolean isCanBeRemoved() {
+			return canBeRemoved;
+		}
+
+		public void setCanBeRemoved(boolean canBeRemoved) {
+			this.canBeRemoved = canBeRemoved;
+		}
         
         protected boolean isRemoved() {
                 return removed;

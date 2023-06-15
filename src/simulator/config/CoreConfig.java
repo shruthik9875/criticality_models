@@ -61,7 +61,9 @@ public class CoreConfig
 	public int STLBAccessPorts;
 	public int STLBPortOccupancy;
 
+	public int NoOfMicroOpCacheEntries;
 	public int DecodeWidth;
+	public int RenameWidth;
 	public int IssueWidth;
 	public int RetireWidth;
 	public int ROBSize;

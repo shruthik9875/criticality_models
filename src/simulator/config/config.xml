@@ -112,11 +112,12 @@ TDP = 15W
 			<PipelineType>outOfOrder</PipelineType>	<!--inOrder,outOfOrder(set issue width for multi-issue in-order)-->
 			
 			<BranchPredictor>
-				<Predictor_Mode>TAGE</Predictor_Mode>	<!-- Legal Values are NoPredictor, PerfectPredictor, AlwaysTaken, AlwaysNotTaken, Tournament, Bimodal, GAg, GAp, GShare, PAg, PAp, TAGE -->
+				<Predictor_Mode>TAGE-SC-L</Predictor_Mode>	<!-- Legal Values are NoPredictor, PerfectPredictor, AlwaysTaken, AlwaysNotTaken, Tournament, Bimodal, GAg, GAp, GShare, PAg, PAp, TAGE, TAGE-SC-L -->
 				<PCBits>8</PCBits>
 				<BHRsize>16</BHRsize>
 				<BranchMispredPenalty>17</BranchMispredPenalty>	<!--Branch misprediction penalty--><!-- https://www.7-cpu.com/cpu/Skylake.html -->
 				<SaturatingBits>2</SaturatingBits>
+				<TAGESCLLibDirectory>/mnt/remote_scratch1/rajshekar/projects/tejas/workspace/Tejas/src/simulator/pipeline/branchpredictor/TAGESCL/</TAGESCLLibDirectory>
 				<LeakageEnergy>0.0178</LeakageEnergy>
 				<DynamicEnergy>0.0962</DynamicEnergy>
 			</BranchPredictor>			
@@ -164,6 +165,10 @@ TDP = 15W
 				<LeakageEnergy>0.00546275</LeakageEnergy>	<!-- TODO this number isn't right -->
 				<DynamicEnergy>0.06792852941</DynamicEnergy>	<!-- TODO this number isn't right -->
 			</STLB>
+
+			<MicroOpCache>
+		                <NumberOfMicroOps>2304</NumberOfMicroOps>
+		        </MicroOpCache>
 			
 			<Decode>								<!--Instruction decode-->
 				<Width>6</Width>			
@@ -172,6 +177,7 @@ TDP = 15W
 			</Decode>
 			
 			<Rename>
+				<Width>6</Width>
 				<RAT>
 					<Integer>
 						<LeakageEnergy>0.0045</LeakageEnergy>

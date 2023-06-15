@@ -21,10 +21,12 @@ import java.io.OutputStreamWriter;
 import java.util.zip.GZIPOutputStream;
 
 import main.CustomObjectPool;
+import pipeline.branchpredictor.TAGESCL.TAGESCL;
 import config.EmulatorConfig;
 import config.EnergyConfig;
 import config.SimulationConfig;
 import pipeline.criticality_subsystem.PredictorTable;
+import config.BranchPredictorConfig.BP;
 
 public class ReorderBuffer extends SimulationElement{
 	
@@ -275,11 +277,18 @@ public class ReorderBuffer extends SimulationElement{
 				if(firstOpType == OperationType.branch)
 				{
 					//perform prediction
-					boolean prediction = execEngine.getBranchPredictor().predict(
-																		lastValidIPSeen,
-																		first.getInstruction().isBranchTaken());
+					boolean prediction;
+					prediction = execEngine.getBranchPredictor().predict(
+							lastValidIPSeen,
+							first.getInstruction().isBranchTaken());
+					
 					if(prediction != first.getInstruction().isBranchTaken())
-					{	
+					{
+						if(SimulationConfig.debugMode)
+						{
+							System.out.println("branch mispredicted : " + firstInstruction.getSerialNo());
+						}
+						
 						anyMispredictedBranch = true;
 						mispredCount++;
 						first.isMispredictedBranch = true;
@@ -287,32 +296,61 @@ public class ReorderBuffer extends SimulationElement{
 					this.execEngine.getBranchPredictor().incrementNumAccesses(1);
 					
 					//train predictor
-					execEngine.getBranchPredictor().Train(
-							lastValidIPSeen,
-							firstInstruction.isBranchTaken(),
-							prediction
-							);	
-					this.execEngine.getBranchPredictor().incrementNumAccesses(1);
+					if(core.getCoreConfig().branchPredictor.predictorMode != BP.TAGE_SC_L)
+					{
+						execEngine.getBranchPredictor().Train(
+								lastValidIPSeen,
+								firstInstruction.isBranchTaken(),
+								prediction
+								);
+					}
+					else
+					{
+						((TAGESCL)execEngine.getBranchPredictor()).Train(
+								lastValidIPSeen,
+								9, //OPTYPE_JMP_DIRECT_COND,
+								firstInstruction.isBranchTaken(),
+								prediction,
+								firstInstruction.getBranchTargetAddress()
+								);
+					}
 					
 					this.execEngine.getBTB().GHRTrain(firstInstruction.isBranchTaken());
-
+					this.execEngine.getBranchPredictor().incrementNumAccesses(2);
+					
 					branchCount++;
 				}
 				
 				//jump operation
 				if(firstOpType == OperationType.jump)
 				{
-					long actualTarget = firstInstruction.getBranchTargetAddress();					
+					long actualTarget = first.getInstruction().getBranchTargetAddress();					
 					long predictedTarget = this.execEngine.getBTB().BTBPredict(lastValidIPSeen);
 					
 					if(actualTarget != predictedTarget)
 					{
+						if(SimulationConfig.debugMode)
+						{
+							System.out.println("jump target mispredicted : " + firstInstruction.getSerialNo());
+						}
+						
 						anyMispredictedBranch = true;
 						targetMispredCount++;
 						first.isMispredictedBranch = true;
 					}
 					
 					this.execEngine.getBTB().BTBTrain(lastValidIPSeen, actualTarget);
+					
+					if(core.getCoreConfig().branchPredictor.predictorMode == BP.TAGE_SC_L)
+					{
+						((TAGESCL)execEngine.getBranchPredictor()).Train(
+								lastValidIPSeen,
+								4, //OPTYPE_JMP_DIRECT_UNCOND,
+								true,
+								true,
+								firstInstruction.getBranchTargetAddress()
+								);
+					}
 					jumpCount++;
 				}
 				
@@ -326,17 +364,34 @@ public class ReorderBuffer extends SimulationElement{
 																		!first.getInstruction().isPredicateAndNotExecuted());
 					if(prediction != !first.getInstruction().isPredicateAndNotExecuted())
 					{	
-						first.isMispredictedPredicate = true;
+						if(SimulationConfig.debugMode)
+						{
+							System.out.println("predicate mispredicted : " + firstInstruction.getSerialNo());
+						}
+						
+						anyMispredictedBranch = true;
 						predicateMispredCount++;
 					}
 					
 					//train predictor
-					execEngine.getBranchPredictor().Train(
-							lastValidIPSeen,
-							!firstInstruction.isPredicateAndNotExecuted(),
-							prediction
-							);
-
+					if(core.getCoreConfig().branchPredictor.predictorMode != BP.TAGE_SC_L)
+					{
+						execEngine.getBranchPredictor().Train(
+								lastValidIPSeen,
+								!firstInstruction.isPredicateAndNotExecuted(),
+								prediction
+								);
+					}
+					else
+					{
+						((TAGESCL)execEngine.getBranchPredictor()).Train(
+								lastValidIPSeen,
+								9, //OPTYPE_JMP_DIRECT_COND,
+								!firstInstruction.isPredicateAndNotExecuted(),
+								prediction,
+								firstInstruction.getBranchTargetAddress()
+								);
+					}
 					predicateCount++;
 				}
 				
@@ -406,7 +461,8 @@ public class ReorderBuffer extends SimulationElement{
 				{					
 					System.out.println(core.getNoOfInstructionsExecuted()/1000000 + " million done on " + core.getCore_number());
 				}
-				
+
+				//debug print
 				if(SimulationConfig.debugMode)
 				{
 					System.out.println("committed : " + GlobalClock.getCurrentTime()/core.getStepSize() + " : " + firstInstruction);
@@ -756,6 +812,10 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 
 	public int getStall5Count() {
 		return stall5Count;
+	}
+
+	public int getStall6Count() {
+		return stall6Count;
 	}
 
 	public long getBranchCount() {

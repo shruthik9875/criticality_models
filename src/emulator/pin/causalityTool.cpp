@@ -24,7 +24,7 @@
 #include <stdlib.h>
 #include <sys/types.h>
 #include <sys/stat.h>
-
+using namespace std;
 #include <fcntl.h>
 
 #ifndef _WIN32
@@ -679,7 +679,9 @@ VOID Instruction(INS ins, VOID *v) {
 
 	UINT32 memOperands = INS_MemoryOperandCount(ins);
 
-	if (INS_IsBranchOrCall(ins))//INS_IsIndirectBranchOrCall(ins))
+	//if (INS_IsIndirectBranchOrCall(ins))//old versions of PIN
+	if (INS_IsBranchOrCall(ins))//use this for older versions of PIN like 97554
+	//if (INS_IsControlFlow(ins))//use this for newer versions of PIN like 98332
 	{
 		INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR) BrnFun, IARG_THREAD_ID,
 				IARG_BRANCH_TARGET_ADDR, IARG_BRANCH_TAKEN, IARG_INST_PTR,

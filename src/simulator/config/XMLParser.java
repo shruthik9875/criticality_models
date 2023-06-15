@@ -483,6 +483,9 @@ public class XMLParser
 				core.STLBAccessPorts = Integer.parseInt(getImmediateString("AccessPorts", sTLBElmnt));
 				core.STLBPortOccupancy = Integer.parseInt(getImmediateString("PortOccupancy", sTLBElmnt));
 				core.sTLBPower = getEnergyConfig(sTLBElmnt);
+
+				Element microOpCacheElmnt = (Element)(coreElmnt.getElementsByTagName("MicroOpCache")).item(0);
+				core.NoOfMicroOpCacheEntries = Integer.parseInt(getImmediateString("NumberOfMicroOps", microOpCacheElmnt));
 	
 				Element decodeElmnt = (Element)(coreElmnt.getElementsByTagName("Decode")).item(0);
 				core.DecodeWidth = Integer.parseInt(getImmediateString("Width", decodeElmnt));
@@ -502,6 +505,7 @@ public class XMLParser
 				core.resultsBroadcastBusPower = getEnergyConfig(resultsBroadcastBusElmnt);
 				
 				Element renameElmnt = (Element)(coreElmnt.getElementsByTagName("Rename")).item(0);
+				core.RenameWidth = Integer.parseInt(getImmediateString("Width", renameElmnt));
 				
 				Element ratElmnt = (Element)(renameElmnt.getElementsByTagName("RAT")).item(0);
 				core.intRATPower = getEnergyConfig((Element)ratElmnt.getElementsByTagName("Integer").item(0));
@@ -1148,9 +1152,14 @@ public class XMLParser
 		{
                         branchPredictor.predictorMode = BP.TAGE;
 		}
+		else if(tempStr.equalsIgnoreCase("TAGE-SC-L"))
+		{
+			branchPredictor.predictorMode = BP.TAGE_SC_L;
+		}
 		branchPredictor.PCBits = Integer.parseInt(getImmediateString("PCBits", predictorElmnt));
 		branchPredictor.BHRsize = Integer.parseInt(getImmediateString("BHRsize", predictorElmnt));
 		branchPredictor.saturating_bits = Integer.parseInt(getImmediateString("SaturatingBits", predictorElmnt));
+		branchPredictor.TAGESCLLibDirectory = getImmediateString("TAGESCLLibDirectory", predictorElmnt);
 	}
 	
 	private static boolean setDirectoryCoherent(String immediateString) {

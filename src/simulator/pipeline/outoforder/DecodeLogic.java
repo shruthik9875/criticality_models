@@ -39,9 +39,7 @@ public class DecodeLogic extends SimulationElement {
 	
 	public void performDecode()
 	{
-		if(containingExecutionEngine.isToStall5() == true /*pipeline stalled due to branch mis-prediction*/
-				|| containingExecutionEngine.isToStall1() == true /*IW full*/
-				|| containingExecutionEngine.isToStall2() == true /*rename stall*/)
+		if(containingExecutionEngine.isToStall5() == true /*pipeline stalled due to branch mis-prediction*/)
 		{
 			return;
 		}

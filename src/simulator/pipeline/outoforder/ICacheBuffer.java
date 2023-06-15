@@ -78,21 +78,26 @@ public class ICacheBuffer {
 		return toBeReturned;
 	}
 	
-	public void updateFetchComplete(long programCounter)
+	public int updateFetchComplete(long programCounter)
 	{
+		int numberOfMicroOpsUpdated = 0;
+		
 		if(head == -1)
-			return;
+			return numberOfMicroOpsUpdated;
 		
 		for(int i = head; ; i = (i + 1)%size)
 		{
 			if(buffer[i] != null && buffer[i].getCISCProgramCounter() == programCounter)
 			{
 				fetchComplete[i] = true;
+				numberOfMicroOpsUpdated++;
 			}
 			
 			if(i == tail)
 				break;
 		}
+		
+		return numberOfMicroOpsUpdated;
 	}
 	
 	public boolean isFull()

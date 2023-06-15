@@ -310,6 +310,13 @@ public class LSQ extends SimulationElement
 
 	public boolean isFull(boolean isLoad)
 	{
+		if(privIsFull(isLoad))
+			freeOneEntry(isLoad);
+		return privIsFull(isLoad);
+	}
+	
+	private boolean privIsFull(boolean isLoad)
+	{
 		if(isLoad)
 		{
 			if(curNumLoadsInQ >= lsqNumLoadEntries)
@@ -503,52 +510,10 @@ committed
 			LSQEntry tmpEntry = lsqueue[i];
 
 			// if it is a store, send the request to the cache
-			if(tmpEntry.getType() == LSQEntry.LSQEntryType.STORE) 
+			if(tmpEntry.getType() == LSQEntry.LSQEntryType.STORE
+					|| tmpEntry.getType() == LSQEntryType.LOAD && tmpEntry.isForwarded()) 
 			{
-				if(tmpEntry.isValid() == false)
-				{
-					misc.Error.showErrorAndExit("store not ready to be committed");
-				}
-
-				boolean requestIssued =
-						containingMemSys.issueRequestToL1Cache(RequestType.Cache_Write,
-								tmpEntry.getAddr(),lsqEntry.getPC());
-
-				if(requestIssued == false)
-				{
-					event.addEventTime(1);
-					event.getEventQ().addEvent(event);
-					break; //removals must be in-order : if u can't commit the operation at the head, u can't commit the ones that follow it
-				}
-
-				else
-				{
-					if(head == tail)
-					{
-						head = tail = -1;
-					}
-					else
-					{
-						this.head = this.incrementQ(this.head);
-					}
-					this.curNumStoresInQ--;
-					tmpEntry.setRemoved(true);
-				}
-			}
-
-			//If it is a LOAD which has received its value
-			else if (tmpEntry.isForwarded())
-			{
-				if(head == tail)
-				{
-					head = tail = -1;
-				}
-				else
-				{
-					this.head = this.incrementQ(this.head);
-				}
-				this.curNumLoadsInQ--;
-				tmpEntry.setRemoved(true);
+				tmpEntry.setCanBeRemoved(true);
 			}
 
 			//If it is a LOAD which has not yet received its value
@@ -565,6 +530,82 @@ committed
 		}
 
 		//incrementNumAccesses(1);
+	}
+
+	public void freeOneEntry(boolean isLoadToBeRemoved)
+	{
+		boolean removedEnough = false;
+		
+		while(removedEnough == false)
+		{
+			LSQEntry tmpEntry = lsqueue[head];
+			
+			if(tmpEntry.isCanBeRemoved() == false)
+			{
+				return;
+			}
+	
+			// if it is a store, send the request to the cache
+			if(tmpEntry.getType() == LSQEntry.LSQEntryType.STORE) 
+			{
+				if(tmpEntry.isValid() == false)
+				{
+					misc.Error.showErrorAndExit("store not ready to be committed");
+				}
+
+				boolean requestIssued =
+						containingMemSys.issueRequestToL1Cache(RequestType.Cache_Write,
+								tmpEntry.getAddr(), tmpEntry.getPC());
+
+				if(requestIssued == false)
+				{
+					return; //removals must be in-order : if u can't commit the operation at the head, u can't commit the ones that follow it
+				}
+
+				else
+				{
+					if(head == tail)
+					{
+						head = tail = -1;
+					}
+					else
+					{
+						this.head = this.incrementQ(this.head);
+					}
+					this.curNumStoresInQ--;
+					tmpEntry.setRemoved(true);
+					
+					if(isLoadToBeRemoved == false)
+						removedEnough = true;
+				}
+			}
+
+			//If it is a LOAD which has received its value
+			else if (tmpEntry.isForwarded())
+			{
+				if(head == tail)
+				{
+					head = tail = -1;
+				}
+				else
+				{
+					this.head = this.incrementQ(this.head);
+				}
+				this.curNumLoadsInQ--;
+				tmpEntry.setRemoved(true);
+				
+				if(isLoadToBeRemoved == true)
+					removedEnough = true;
+			}
+
+			//If it is a LOAD which has not yet received its value
+			else
+			{
+				System.err.println("Error in LSQ " +this.containingMemSys.coreID+ " :  ROB sent commit for a load which has not received its value");
+				misc.Error.showErrorAndExit(tmpEntry.getIndexInQ() + " : load : " + tmpEntry.getAddr());
+			}
+			//incrementNumAccesses(1);
+		}
 	}
 
 	void incrementNumAccesses(int incrementBy)

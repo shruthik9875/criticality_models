@@ -23,7 +23,7 @@ public class RenameLogic extends SimulationElement {
 	OutOrderExecutionEngine execEngine;
 	GenericCircularQueue<ReorderBufferEntry> decodeBuffer;
 	GenericCircularQueue<ReorderBufferEntry> renameBuffer;
-	int decodeWidth;
+	int renameWidth;
 	
 	int threadID;
 	Instruction instruction;
@@ -37,18 +37,17 @@ public class RenameLogic extends SimulationElement {
 		this.execEngine = execEngine;
 		decodeBuffer = execEngine.getDecodeBuffer();
 		renameBuffer = execEngine.getRenameBuffer();
-		decodeWidth = core.getDecodeWidth();
+		renameWidth = core.getRenameWidth();
 	}
 	
 	public void performRename()
 	{
-		if(execEngine.isToStall5() == true /*pipeline stalled due to branch mis-prediction*/
-				|| execEngine.isToStall1() == true /*IW full*/)
+		if(execEngine.isToStall5() == true /*pipeline stalled due to branch mis-prediction*/)
 		{
 			return;
 		}
 		
-		for(int i = 0; i < decodeWidth; i++)
+		for(int i = 0; i < renameWidth; i++)
 		{
 			if(renameBuffer.isFull() == true)
 			{

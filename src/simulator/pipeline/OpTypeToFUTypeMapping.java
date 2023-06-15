@@ -10,13 +10,13 @@ public class OpTypeToFUTypeMapping {
 	public static FunctionalUnitType[] intALUFUs = {FunctionalUnitType.integerALU};
 	public static FunctionalUnitType[] intMulFUs = {FunctionalUnitType.integerMul};
 	public static FunctionalUnitType[] intDivFUs = {FunctionalUnitType.integerDiv};
-	public static FunctionalUnitType[] floatALUFUs = {FunctionalUnitType.floatALU, FunctionalUnitType.FMA};
-	public static FunctionalUnitType[] floatMulFUs = {FunctionalUnitType.floatMul, FunctionalUnitType.FMA};
+	public static FunctionalUnitType[] floatALUFUs = {FunctionalUnitType.FMA, FunctionalUnitType.floatALU};
+	public static FunctionalUnitType[] floatMulFUs = {FunctionalUnitType.FMA, FunctionalUnitType.floatMul};
 	public static FunctionalUnitType[] floatDivFUs = {FunctionalUnitType.floatDiv};
 	public static FunctionalUnitType[] intVectorALUFUs = {FunctionalUnitType.integerVectorALU};
 	public static FunctionalUnitType[] intVectorMulFUs = {FunctionalUnitType.integerVectorMul};
-	public static FunctionalUnitType[] floatVectorALUFUs = {FunctionalUnitType.floatVectorALU, FunctionalUnitType.FMA};
-	public static FunctionalUnitType[] floatVectorMulFUs = {FunctionalUnitType.floatVectorMul, FunctionalUnitType.FMA};
+	public static FunctionalUnitType[] floatVectorALUFUs = {FunctionalUnitType.FMA, FunctionalUnitType.floatVectorALU};
+	public static FunctionalUnitType[] floatVectorMulFUs = {FunctionalUnitType.FMA, FunctionalUnitType.floatVectorMul};
 	public static FunctionalUnitType[] FMAFUs = {FunctionalUnitType.FMA};
 	public static FunctionalUnitType[] VectorFMAFUs = {FunctionalUnitType.FMA};
 	public static FunctionalUnitType[] loadFUs = {FunctionalUnitType.load};

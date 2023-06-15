@@ -20,6 +20,7 @@ import pipeline.branchpredictor.PApPredictor;
 import pipeline.branchpredictor.PerfectPredictor;
 import pipeline.branchpredictor.TournamentPredictor;
 import pipeline.branchpredictor.TAGE;
+import pipeline.branchpredictor.TAGESCL.TAGESCL;
 import pipeline.branchpredictor.BTB;
 import generic.Core;
 import generic.GenericCircularQueue;
@@ -88,6 +89,8 @@ public abstract class ExecutionEngine {
                         this.branchPredictor = new TAGE(this,
                                         coreConfig.branchPredictor.PCBits,
                                         coreConfig.branchPredictor.saturating_bits);
+		else if(coreConfig.branchPredictor.predictorMode == BP.TAGE_SC_L)
+                                        	this.branchPredictor = new TAGESCL(this);
 
 		BTB = new BTB(coreConfig.branchPredictor.PCBits, coreConfig.branchPredictor.BHRsize);
 	}

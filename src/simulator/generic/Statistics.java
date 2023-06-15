@@ -22,6 +22,7 @@ import memorysystem.nuca.NucaCache;
 import memorysystem.nuca.NucaCache.NucaType;
 import net.NocInterface;
 import net.Router;
+import pipeline.outoforder.OutOrderExecutionEngine;
 import pipeline.criticality_subsystem.Graph;
 import pipeline.outoforder.OutOrderExecutionEngine;
 import config.CoreConfig;
@@ -35,6 +36,7 @@ import emulatorinterface.translator.qemuTranslationCache.TranslatedInstructionCa
 
 import dram.MainMemoryDRAMController;
 import config.MainMemoryConfig;
+import config.PipelineType;
 //import CriticalitySubsystem.Graph.java
 
 public class Statistics {
@@ -201,6 +203,13 @@ public class Statistics {
 				outputFileWriter.write("core frequency\t=\t" + cores[i].getFrequency() + " MHz\n");
 				outputFileWriter.write("time taken\t=\t" + formatDouble((double)coreCyclesTaken[i]/GlobalClock.effectiveGlobalClockFrequency) + " microseconds\n");
 				outputFileWriter.write("\n");
+
+				if(cores[i].getCoreConfig().pipelineType == PipelineType.outOfOrder)
+				{
+					outputFileWriter.write("number of micro-op cache accesses = " + ((OutOrderExecutionEngine)cores[i].getExecEngine()).getMicroOpCache().numSearches + "\n");
+					outputFileWriter.write("micro-op cache hit rate = " + formatDouble((double)((OutOrderExecutionEngine)cores[i].getExecEngine()).getMicroOpCache().numHits/(double)((OutOrderExecutionEngine)cores[i].getExecEngine()).getMicroOpCache().numSearches) + "\n");
+					outputFileWriter.write("\n");
+				}
 				
 				outputFileWriter.write("number of branches\t=\t" + cores[i].getExecEngine().getNumberOfBranches() + "\n");
 				outputFileWriter.write("number of mispredicted branches\t=\t" + cores[i].getExecEngine().getNumberOfMispredictedBranches() + "\n");
@@ -208,12 +217,23 @@ public class Statistics {
 				outputFileWriter.write("number of jumps\t=\t" + cores[i].getExecEngine().getNumberOfJumps() + "\n");
 				outputFileWriter.write("number of mispredicted jump targets\t=\t" + cores[i].getExecEngine().getNumberOfMispredictedTargets() + "\n");
 				outputFileWriter.write("target predictor accuracy\t=\t" + formatDouble((double)((double)(1.0 - (double)cores[i].getExecEngine().getNumberOfMispredictedTargets()/(double)cores[i].getExecEngine().getNumberOfJumps())*100.0)) + " %\n");
+				outputFileWriter.write("number of predicate instructions\t=\t" + ((OutOrderExecutionEngine)cores[i].getExecEngine()).getReorderBuffer().predicateCount + "\n");
+				outputFileWriter.write("number of mispredicted predicate instructions\t=\t" + ((OutOrderExecutionEngine)cores[i].getExecEngine()).getReorderBuffer().predicateMispredCount + "\n");
+				outputFileWriter.write("predicate predictor accuracy\t=\t" + formatDouble((double)((double)(1.0 - (double)((OutOrderExecutionEngine)cores[i].getExecEngine()).getReorderBuffer().predicateMispredCount/(double)((OutOrderExecutionEngine)cores[i].getExecEngine()).getReorderBuffer().predicateCount)*100.0)) + " %\n");
 				outputFileWriter.write("\n");
 				
 				outputFileWriter.write("predictor type = " + coreConfig.branchPredictor.predictorMode + "\n");
 				outputFileWriter.write("PC bits = " + coreConfig.branchPredictor.PCBits + "\n");
 				outputFileWriter.write("BHR size = " + coreConfig.branchPredictor.BHRsize + "\n");
 				outputFileWriter.write("Saturating bits = " + coreConfig.branchPredictor.saturating_bits + "\n");
+				outputFileWriter.write("\n");
+
+				outputFileWriter.write("\nIW Full stall = " + ((OutOrderExecutionEngine)cores[i].getExecEngine()).getReorderBuffer().getStall1Count());
+				outputFileWriter.write("\nrename stall = " + ((OutOrderExecutionEngine)cores[i].getExecEngine()).getReorderBuffer().getStall2Count());
+				outputFileWriter.write("\nLSQ Full stall = " + ((OutOrderExecutionEngine)cores[i].getExecEngine()).getReorderBuffer().getStall3Count());
+				outputFileWriter.write("\nROB Full stall = " + ((OutOrderExecutionEngine)cores[i].getExecEngine()).getReorderBuffer().getStall4Count());
+				outputFileWriter.write("\nMispred stall = " + ((OutOrderExecutionEngine)cores[i].getExecEngine()).getReorderBuffer().getStall5Count());
+				outputFileWriter.write("\nSerialization instruction stall = " + ((OutOrderExecutionEngine)cores[i].getExecEngine()).getReorderBuffer().getStall6Count());
 				outputFileWriter.write("\n");
 				
 			}

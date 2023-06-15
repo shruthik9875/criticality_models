@@ -23,6 +23,7 @@ public class OutOrderExecutionEngine extends ExecutionEngine {
 	//components of the execution engine
 	private ICacheBuffer iCacheBuffer;
 	private FetchLogic fetcher;
+	private MicroOpCache microOpCache;
 	private GenericCircularQueue<Instruction> fetchBuffer;
 	private DecodeLogic decoder;
 	private GenericCircularQueue<ReorderBufferEntry> decodeBuffer;
@@ -84,11 +85,12 @@ public class OutOrderExecutionEngine extends ExecutionEngine {
 		vectorRegisterFile = new RegisterFile(core, core.getVectorRegisterFileSize());
 		vectorRenameTable = new RenameTable(this, core.getNVectorArchitecturalRegisters(), core.getVectorRegisterFileSize(), vectorRegisterFile, core.getNo_of_input_pipes());
 
-		fetchBuffer = new GenericCircularQueue(Instruction.class, core.getDecodeWidth());
+		fetchBuffer = new GenericCircularQueue(Instruction.class, (core.getDecodeWidth()>core.getRenameWidth()?core.getDecodeWidth():core.getRenameWidth()));
+		microOpCache = new MicroOpCache(core.getCoreConfig().NoOfMicroOpCacheEntries);
 		fetcher = new FetchLogic(core, this);
-		decodeBuffer = new GenericCircularQueue(ReorderBufferEntry.class, core.getDecodeWidth());
+		decodeBuffer = new GenericCircularQueue(ReorderBufferEntry.class, (core.getDecodeWidth()>core.getRenameWidth()?core.getDecodeWidth():core.getRenameWidth()));
 		decoder = new DecodeLogic(core, this);
-		renameBuffer = new GenericCircularQueue(ReorderBufferEntry.class, core.getDecodeWidth());
+		renameBuffer = new GenericCircularQueue(ReorderBufferEntry.class, (core.getDecodeWidth()>core.getRenameWidth()?core.getDecodeWidth():core.getRenameWidth()));
 		renamer = new RenameLogic(core, this);
 		IWPusher = new IWPushLogic(core, this);
 		selector = new SelectLogic(core, this);
@@ -205,6 +207,10 @@ public class OutOrderExecutionEngine extends ExecutionEngine {
 
 	public GenericCircularQueue<ReorderBufferEntry> getRenameBuffer() {
 		return renameBuffer;
+	}
+	
+	public MicroOpCache getMicroOpCache() {
+		return microOpCache;
 	}
 
 	public FetchLogic getFetcher() {
