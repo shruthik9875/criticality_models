@@ -424,10 +424,10 @@ public class Cache extends SimulationElement {
 		}
 		mshr.addToMSHR(event);
 		
-		if(this.myprefetcher != null)
+		/*if(this.myprefetcher != null)
 		{
 			this.myprefetcher.handleMissAtAddress(addr);
-		}
+		}*/
 	}
 	
 	public void handleAccessOracleExperiment(long addr, RequestType requestType,
@@ -460,6 +460,10 @@ public class Cache extends SimulationElement {
 		else {
 			misses++;
 			SendtoL2MSHR(addr,requestType,event);
+			if(this.myprefetcher != null)
+			{
+				this.myprefetcher.handleMissAtAddress(addr);
+			}
 		}
 	}
 			
