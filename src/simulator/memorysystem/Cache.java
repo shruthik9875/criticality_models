@@ -42,6 +42,7 @@ import memorysystem.prefetcher.Power4Prefetcher;
 import memorysystem.prefetcher.Prefetcher;
 import misc.Util;
 import net.NocInterface;
+import pipeline.outoforder.OutOrderCoreMemorySystem;
 import pipeline.outoforder.OutOrderExecutionEngine;
 import config.CacheConfig;
 import config.CacheConfig.PrefetcherType;
@@ -411,7 +412,7 @@ public class Cache extends SimulationElement {
 		}
 	}
 
-	public void SendtoL2MSHR(long addr, RequestType requestType,
+	public void SendtoL2(long addr, RequestType requestType,
 			AddressCarryingEvent event) {
 		if (this.mycoherence != null) {
 			if (requestType == RequestType.Cache_Write) {
@@ -420,9 +421,9 @@ public class Cache extends SimulationElement {
 				mycoherence.readMiss(addr, this);
 			}
 		} else {
-			sendRequestToNextLevel(addr, RequestType.Cache_Read);
+			sendRequestToNextLevelOracle(addr, RequestType.Cache_Read);
 		}
-		mshr.addToMSHR(event);
+		//mshr.addToMSHR(event);
 		
 		/*if(this.myprefetcher != null)
 		{
@@ -454,16 +455,28 @@ public class Cache extends SimulationElement {
 			}
 			else {
 				NCL1HitsConvertedToMisses++;
-				SendtoL2MSHR(addr,requestType,event);
+				SendtoL2(addr,requestType,event);
 			}
 		}
 		else {
 			misses++;
-			SendtoL2MSHR(addr,requestType,event);
+			if (this.mycoherence != null) {
+				if (requestType == RequestType.Cache_Write) {
+					mycoherence.writeMiss(addr, this);
+				} else if (requestType == RequestType.Cache_Read) {
+					mycoherence.readMiss(addr, this);
+				}
+			} else {
+				sendRequestToNextLevel(addr, RequestType.Cache_Read);
+			}
+			
+			mshr.addToMSHR(event);
+			
 			if(this.myprefetcher != null)
 			{
 				this.myprefetcher.handleMissAtAddress(addr);
 			}
+//			
 		}
 	}
 			
@@ -595,7 +608,63 @@ public class Cache extends SimulationElement {
 			this.getEventQueue().addEvent(memResponseEvent);
 		}
 	}
+	public void sendRequestToNextLevelOracle(long addr, RequestType requestType) {
+		Cache c = this.nextLevel;
+		AddressCarryingEvent event = null;
+		if (c != null) {
+			if(c.AMAT != -1 && requestType == RequestType.Cache_Read)
+			{
+				event = new AddressCarryingEvent(c.getEventQueue(), c.AMAT*c.stepSize, c, this,
+						RequestType.Mem_Response, addr);
+				this.getPort().put(event);
+			}
+			else
+			{
+				if(c.nucaType != NucaType.NONE)
+				{
+	//				 String nextLevelName = null;
+	//                 if(nextLevel.cacheName.contains("["))
+	//                 {
+	//                         nextLevelName = nextLevel.cacheName.substring(0, nextLevel.cacheName.indexOf('['));
+	//                 }
+	//                 else
+	//                 {
+	//                         nextLevelName = nextLevel.cacheName;
+	//                 }
+	//
+	//				NucaCache nuca = ArchitecturalComponent.nucaList.get(nextLevelName);
+					c = ((NucaCache)c).getBank(((NocInterface)this.getComInterface()).getId(),addr);
+				}
+				
+				
+				event = new AddressCarryingEvent(c.getEventQueue(), 0, ((OutOrderCoreMemorySystem)containingMemSys), c,
+						requestType, addr);
+				
+				addEventAtLowerCache(event, c);
+				if(requestType == RequestType.Cache_Write)
+				{
+					c.incrementNumberOfOutstandingWrites();
+				}
+			}
+		} else {
+			Core core0 = ArchitecturalComponent.getCores()[0];
+			//added later by kush
+			MainMemoryDRAMController memController;
+			if(SystemConfig.memControllerToUse==true){
+				int chan=findChannelNumber(addr);
+				memController = getComInterface()
+						.getNearestMemoryController(chan);
+			}
+			else{
+				memController = getComInterface()
+						.getNearestMemoryController(0);	
+			}
 
+			event = new AddressCarryingEvent(core0.getEventQueue(), 0, this,
+					memController, requestType, addr);
+			sendEvent(event);
+		}		
+	}
 	public void sendRequestToNextLevel(long addr, RequestType requestType) {
 		Cache c = this.nextLevel;
 		AddressCarryingEvent event = null;
