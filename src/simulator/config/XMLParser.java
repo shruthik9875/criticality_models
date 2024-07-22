@@ -767,33 +767,71 @@ public class XMLParser
 				{
 					core.graphModel = GraphModel.Fields;
 				}
-				else if(graphModelString.equalsIgnoreCase("Proposed1"))
+				else if(graphModelString.equalsIgnoreCase("DDG"))
 				{
-					core.graphModel = GraphModel.Proposed1;
+					core.graphModel = GraphModel.DDG;
 				}
-				else if(graphModelString.equalsIgnoreCase("Proposed2"))
+				else if(graphModelString.equalsIgnoreCase("DDG_CD"))
 				{
-					core.graphModel = GraphModel.Proposed2;
+					core.graphModel = GraphModel.DDG_CD;
 				}
-				else if(graphModelString.equalsIgnoreCase("Proposed3"))
+				else if(graphModelString.equalsIgnoreCase("base_RISC"))
 				{
-					core.graphModel = GraphModel.Proposed3;
+					core.graphModel = GraphModel.base_RISC;
 				}
-				else if(graphModelString.equalsIgnoreCase("Proposed4"))
+				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel"))
 				{
-					core.graphModel = GraphModel.Proposed4;
+					core.graphModel = GraphModel.base_RISC_MemModel;
 				}
-				else if(graphModelString.equalsIgnoreCase("Proposed5"))
+				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_PBP"))
 				{
-					core.graphModel = GraphModel.Proposed5;
+					core.graphModel = GraphModel.base_RISC_MemModel_PBP;
 				}
-				else if(graphModelString.equalsIgnoreCase("Proposed6"))
+				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_PBP_cacheModel"))
 				{
-					core.graphModel = GraphModel.Proposed6;
+					core.graphModel = GraphModel.base_RISC_MemModel_PBP_cacheModel;
 				}
-				else if(graphModelString.equalsIgnoreCase("Proposed7"))
+				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_PBP_cacheModel_CD"))
 				{
-					core.graphModel = GraphModel.Proposed7;
+					core.graphModel = GraphModel.base_RISC_MemModel_PBP_cacheModel_CD;
+				}
+				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_PBP_cacheModel_CD_FU"))
+				{
+					core.graphModel = GraphModel.base_RISC_MemModel_PBP_cacheModel_CD_FU;
+				}
+				else if(graphModelString.equalsIgnoreCase("Lebeck_fifo_head"))
+				{
+					//System.out.println("found");
+					core.graphModel = GraphModel.Lebeck_fifo_head;
+				}
+				else if(graphModelString.equalsIgnoreCase("Lebeck_fifo_oldest"))
+				{
+					core.graphModel = GraphModel.Lebeck_fifo_oldest;
+				}
+				else if(graphModelString.endsWith("Lebeck_singleDependent"))
+				{
+					core.graphModel = GraphModel.Lebeck_singleDependent;
+				}
+				else if(graphModelString.endsWith("Lebeck_multipleDependent"))
+				{
+					core.graphModel = GraphModel.Lebeck_multipleDependent;
+				}
+				else if(graphModelString.endsWith("Srikanth_3Criteria"))
+				{
+					core.graphModel = GraphModel.Srikanth_3Criteria;
+				}
+				
+				else if(graphModelString.endsWith("Simanthika_directConsumers"))
+				{
+					core.graphModel = GraphModel.Simanthika_directConsumers;
+				}
+				else if(graphModelString.endsWith("Eric_QOLD"))
+				{
+					core.graphModel = GraphModel.Eric_QOLD;
+				}
+				else if(graphModelString.endsWith("Eric_ALOLD"))
+				{
+					core.graphModel = GraphModel.Eric_ALOLD;
 				}
 				core.windowSize = Integer.parseInt(getImmediateString("WindowSize", criticalityElmnt));
 				String apportionString = getImmediateString("ApportioningStrategy", criticalityElmnt);
@@ -838,7 +876,8 @@ public class XMLParser
 				core.graphSnapshot = Boolean.parseBoolean(getImmediateString("GraphSnapshot", criticalityElmnt));
 				core.l1OracleExperiment = Boolean.parseBoolean(getImmediateString("L1OracleExperiment", criticalityElmnt));
 				core.criticalityBitVector = Boolean.parseBoolean(getImmediateString("CriticalityBitVector", criticalityElmnt));
-				
+				core.LogPerLoadSummaries= Boolean.parseBoolean(getImmediateString("LogPerLoadSummaries", criticalityElmnt));
+				String PerLoadSummaryFile = getImmediateString("PerLoadSummaryFile", criticalityElmnt);
 				//set Branch Predictor Parameters
 				core.branchPredictor = new BranchPredictorConfig();
 				Element predictorElmnt = (Element)(coreElmnt.getElementsByTagName("BranchPredictor").item(0));

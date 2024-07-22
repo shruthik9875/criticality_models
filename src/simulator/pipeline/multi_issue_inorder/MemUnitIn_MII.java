@@ -14,7 +14,8 @@ import generic.OperationType;
 import generic.PortType;
 import generic.RequestType;
 import generic.SimulationElement;
-
+import memorysystem.LSQEntry;
+import memorysystem.LSQEntry.LSQEntryType;
 public class MemUnitIn_MII extends SimulationElement{
 	
 	Core core;
@@ -53,12 +54,13 @@ public class MemUnitIn_MII extends SimulationElement{
 			if(ins != null)
 			{
 				long lat = 1;
+				LSQEntry entry = new LSQEntry(LSQEntryType.LOAD, null);
 				if(ins.getOperationType() == OperationType.load)
 				{
 					//issue load request
 					boolean memReqIssued = containingExecutionEngine.multiIssueInorderCoreMemorySystem.issueRequestToL1Cache(
 							RequestType.Cache_Read,
-							ins.getSourceOperand1MemValue(),ins.getCISCProgramCounter());
+							ins.getSourceOperand1MemValue(),ins.getCISCProgramCounter(),  entry);
 
 					if(memReqIssued == false)
 					{
@@ -73,7 +75,7 @@ public class MemUnitIn_MII extends SimulationElement{
 					boolean memReqIssued = containingExecutionEngine.multiIssueInorderCoreMemorySystem.issueRequestToL1Cache(
 							RequestType.Cache_Write,
 							ins.getSourceOperand1MemValue(),
-							ins.getCISCProgramCounter());
+							ins.getCISCProgramCounter(), entry);
 
 					if(memReqIssued == false)
 					{

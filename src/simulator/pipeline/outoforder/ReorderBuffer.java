@@ -26,8 +26,9 @@ import config.EmulatorConfig;
 import config.EnergyConfig;
 import config.SimulationConfig;
 import pipeline.criticality_subsystem.PredictorTable;
+import pipeline.criticality_subsystem.GraphModel;
 import config.BranchPredictorConfig.BP;
-
+import pipeline.outoforder.RenameLogic;
 public class ReorderBuffer extends SimulationElement{
 	
 	private Core core;	
@@ -223,7 +224,9 @@ public class ReorderBuffer extends SimulationElement{
 			ReorderBufferEntry first = ROB[head];
 			Instruction firstInstruction = first.getInstruction();
 			OperationType firstOpType = firstInstruction.getOperationType();								
-			
+			long pc = first.getInstruction().getCISCProgramCounter();
+			long snum = first.getInstruction().getSerialNo();
+
 			if(first.isWriteBackDone() == true)
 			{
 				//has a thread finished?
@@ -292,6 +295,10 @@ public class ReorderBuffer extends SimulationElement{
 						anyMispredictedBranch = true;
 						mispredCount++;
 						first.isMispredictedBranch = true;
+						if(config.CoreConfig.graphModel == GraphModel.Srikanth_3Criteria)
+						{
+							RenameLogic.updateBranch(pc, prediction);
+						}
 					}	
 					this.execEngine.getBranchPredictor().incrementNumAccesses(1);
 					
@@ -437,17 +444,39 @@ public class ReorderBuffer extends SimulationElement{
 				}
 				
 				//criticality training
-				if(execEngine.criticalitySubsystem.graph.isWindowFull())
+				//if(execEngine.criticalitySubsystem.graph.isWindowFull())
+				switch(config.CoreConfig.graphModel)
 				{
-					execEngine.criticalitySubsystem.graph.computeEdges();
-					execEngine.criticalitySubsystem.graph.computeCriticality();
-					execEngine.criticalitySubsystem.train();
-					execEngine.criticalitySubsystem.graph.slideWindow();
+				case Fields:
+				{
+					if(execEngine.criticalitySubsystem.graph.isWindowFull()  )
+					{
+						execEngine.criticalitySubsystem.graph.computeEdges();
+						execEngine.criticalitySubsystem.graph.computeCriticality();
+						execEngine.criticalitySubsystem.train();
+						execEngine.criticalitySubsystem.graph.slideWindow();
+					}
+				}
+				case Eric_ALOLD:
+				case Eric_QOLD:
+				{
+					if(execEngine.criticalitySubsystem.graph.isWindowFull()  )
+					{
+						
+						execEngine.criticalitySubsystem.train();
+						execEngine.criticalitySubsystem.graph.slideWindow();
+					}
+				}
 				}
 				if(firstInstruction.getCISCProgramCounter() == -1)
 					firstInstruction.setCISCProgramCounter(lastValidIPSeen);
-				execEngine.criticalitySubsystem.graph.insert(first);
+				//execEngine.criticalitySubsystem.graph.insert(first);
+				if (config.CoreConfig.graphModel==GraphModel.Fields ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD) 
 				
+				{
+					execEngine.criticalitySubsystem.graph.insert(first);
+				}
+				RenameLogic.deleteEntry( pc,  snum, first);
 				//free ROB entry
 				retireInstructionAtHead();
 				
@@ -477,6 +506,14 @@ public class ReorderBuffer extends SimulationElement{
 			else
 			{
 				//commits must be in order
+			if(config.CoreConfig.graphModel==GraphModel.Eric_ALOLD)
+				{
+					boolean state = first.getExecuted();
+					if(state == false)
+					{
+						first.setCPbit(1);
+					}
+				}
 				break;
 			}
 		}

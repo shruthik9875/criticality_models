@@ -195,7 +195,7 @@ public class Graph {
 	{
 		nodes[insertCounter].robEntry.copy(newEntry);
 		nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
-		if(graphModel == GraphModel.Proposed5)
+		if(graphModel == GraphModel.base_RISC_MemModel_PBP_cacheModel)
 			nodes[insertCounter].weight = 5; // approx = (0.85 * L1 latency + 0.15 * L2 latency)
 //		if(graphModel == GraphModel.Proposed6) TODO
 //			nodes[insertCounter].weight = 
@@ -335,13 +335,14 @@ public class Graph {
 				break;
 			}
 			
-			case Proposed1:
-			case Proposed2:
-			case Proposed3:
-			case Proposed4:
-			case Proposed5:
-			case Proposed6:
-			case Proposed7:
+			case DDG:
+			case DDG_CD:
+			case base_RISC:
+			case base_RISC_MemModel:
+			case base_RISC_MemModel_PBP:
+			case base_RISC_MemModel_PBP_cacheModel:
+			case base_RISC_MemModel_PBP_cacheModel_CD:
+			case base_RISC_MemModel_PBP_cacheModel_CD_FU:
 			{
 				//data dependency
 				for(int i = 0; i < insertCounter; i = i + 1)
@@ -399,7 +400,7 @@ public class Graph {
 				}
 				
 				//total store order
-				if(graphModel != GraphModel.Proposed2 && graphModel != GraphModel.Proposed4)//TODO Proposed 5, 6, 7
+				if(graphModel != GraphModel.base_RISC && graphModel != GraphModel.base_RISC_MemModel_PBP)//TODO Proposed 5, 6, 7
 				{
 					for(int i = 0; i < insertCounter; i++)
 					{
@@ -418,7 +419,7 @@ public class Graph {
 				}
 				
 				//store to an address must happen after an earlier load to the same address
-				if(graphModel != GraphModel.Proposed3 && graphModel != GraphModel.Proposed4)//TODO Proposed 5, 6, 7
+				if(graphModel != GraphModel.base_RISC_MemModel && graphModel != GraphModel.base_RISC_MemModel_PBP)//TODO Proposed 5, 6, 7
 				{
 					for(int i = 0; i < insertCounter; i++)
 					{

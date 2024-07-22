@@ -17,6 +17,17 @@ public class AddressCarryingEvent extends Event implements Cloneable
 	public int dn_status=-1; //-1=initial, 1=broadcast, 2=hit, 3=miss
 	public Event parentEvent=null;
 	public long PC;
+	public LSQEntry entry;
+	public AddressCarryingEvent(EventQueue eventQ, long eventTime,
+			SimulationElement requestingElement,
+			SimulationElement processingElement,
+			RequestType requestType, long address, long PC,  LSQEntry entry) {
+		super(eventQ, eventTime, requestingElement, processingElement,
+				requestType, -1);
+		this.PC=PC;
+		this.address = address;
+		this.entry = entry;
+	}
 	public AddressCarryingEvent(EventQueue eventQ, long eventTime,
 			SimulationElement requestingElement,
 			SimulationElement processingElement,
@@ -25,8 +36,8 @@ public class AddressCarryingEvent extends Event implements Cloneable
 				requestType, -1);
 		this.PC=PC;
 		this.address = address;
-	}
 	
+	}
 	public AddressCarryingEvent(EventQueue eventQ, long eventTime,
 			SimulationElement requestingElement,
 			SimulationElement processingElement,
@@ -83,7 +94,13 @@ public class AddressCarryingEvent extends Event implements Cloneable
 	public void setPC(long PC) {
 		this.PC=PC;
 	}
-	
+	public LSQEntry getEntry() {
+		return entry;
+	}
+
+	public void setEntry(LSQEntry entry) {
+		this.entry = entry;
+	}
 	public void dump()
 	{
 		System.out.println("CoreId: " + coreId + " RequestType : " + requestType + " RequestingElement : " + requestingElement + " ProcessingElement : " + processingElement + " EventTime : " + eventTime + " Address : " + address + "\n");

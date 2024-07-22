@@ -11,6 +11,7 @@ import main.ArchitecturalComponent;
 import memorysystem.AddressCarryingEvent;
 import memorysystem.Cache;
 import memorysystem.CoreMemorySystem;
+import memorysystem.LSQEntry;
 import memorysystem.LSQEntryContainingEvent;
 import memorysystem.coherence.Directory;
 
@@ -18,6 +19,7 @@ import config.SystemConfig;
 
 public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 	
+
 	OutOrderExecutionEngine containingExecEngine;
 	
 	public OutOrderCoreMemorySystem(Core core) {
@@ -93,7 +95,7 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 	
 	//To issue the request directly to L1 cache
 	public boolean issueRequestToL1Cache(RequestType requestType, 
-											long address, long PC)
+											long address, long PC, LSQEntry entry)
 	{
 		if(l1Cache.AMAT != -1)
 		{
@@ -142,7 +144,7 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 //		}
 		
 		AddressCarryingEvent addressEvent = new AddressCarryingEvent(getCore().getEventQueue(),
-			0, this, l1Cache, requestType, address, PC);		
+			0, this, l1Cache, requestType, address, PC, entry);		
 		
 		if(l1Cache.isBusy(address)) {
 			return false;

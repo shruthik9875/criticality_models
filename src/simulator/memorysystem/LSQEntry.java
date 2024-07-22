@@ -19,7 +19,7 @@
 	Contributors:  Moksh Upadhyay
 *****************************************************************************/
 package memorysystem;
-
+import generic.GlobalClock;
 import pipeline.outoforder.ReorderBufferEntry;
 
 
@@ -36,7 +36,8 @@ public class LSQEntry
         private boolean forwarded;//Whether the load has got its value or not
         private boolean canBeRemoved;
         private boolean removed; //If the entry has been committed and removed from the LSQ
-        
+        public long LoadEntryTime;
+        public long serialNum;
         public enum LSQEntryType {LOAD, STORE};
         
         public LSQEntry(LSQEntryType type, ReorderBufferEntry robEntry)
@@ -48,6 +49,7 @@ public class LSQEntry
                 forwarded = false;
                 canBeRemoved = false;
                 removed = true;
+		LoadEntryTime=0;
         }
         
         public void recycle()
@@ -83,7 +85,20 @@ public class LSQEntry
         public void setPC(long PC) {
             this.PC = PC;
     }
+ public long getLoadEntryTime() {
+            return LoadEntryTime;
+    }
 
+        public void setLoadEntryTime(long LoadEntryTime) {
+        	  this.LoadEntryTime = LoadEntryTime;
+    }
+        public long getserialNum() {
+            return serialNum;
+    }
+
+        public void setserialNum(long serialNum) {
+        	  this.serialNum = serialNum;
+    }
         public boolean isValid() {
                 return valid;
         }

@@ -207,7 +207,7 @@ public abstract class CoreMemorySystem extends SimulationElement
 
 	public abstract void issueRequestToInstrCache(long address);
 	
-	public abstract boolean issueRequestToL1Cache(RequestType requestType, long address, long PC);
+	public abstract boolean issueRequestToL1Cache(RequestType requestType, long address, long PC, LSQEntry lsqentry);
 	
 	public LSQ getLsqueue() {
 		return lsqueue;

@@ -543,14 +543,25 @@ public class Statistics {
 		if(name.contains("L1[0]") /*&& ArchitecturalComponent.getCore(0).coreConfig.l1OracleExperiment == true*/)
 		{
 			Cache c = ArchitecturalComponent.getCore(0).getExecEngine().getCoreMemorySystem().getL1Cache();
-			outputFileWriter.write("\nL1 read requests =\t" + c.noOfReadRequests);
-			outputFileWriter.write("\nL1 read hits =\t" + c.noOfReadHits);
-			outputFileWriter.write("\nL1 hits forced to miss =\t"+(c.NCL1HitsConvertedToMisses + c.NCL1HitsConvertedToHalfMisses));
-			outputFileWriter.write("\nL1 hits forced to go to L2 =\t"+(c.NCL1HitsConvertedToMisses));
-			outputFileWriter.write("\nL1 hits forced to wait for ongoing NC access to complete =\t"+(c.NCL1HitsConvertedToHalfMisses));
-			outputFileWriter.write("\nL1 fraction of L1 reads converted =\t"+((double)c.NCL1HitsConvertedToMisses + (double)c.NCL1HitsConvertedToHalfMisses)/c.noOfReadRequests);
-			outputFileWriter.write("\nL1 fraction of L1 read hits converted =\t"+((double)c.NCL1HitsConvertedToMisses + (double)c.NCL1HitsConvertedToHalfMisses)/((double)c.noOfReadHits + (double)c.NCL1HitsConvertedToMisses + (double)c.NCL1HitsConvertedToHalfMisses));
-	
+			outputFileWriter.write("\n");
+			outputFileWriter.write("AdditionalStatsForCache");
+			outputFileWriter.write("\n");
+			outputFileWriter.write("\n"+  "read requests received =\t" + c.noOfReadRequests);
+			outputFileWriter.write("\n"+  "read hits =\t" + c.noOfReadHits);
+			// outputFileWriter.write("\nL1 hits forced to miss
+			// =\t"+(c.NCL1HitsConvertedToMisses + c.NCL1HitsConvertedToHalfMisses));
+			outputFileWriter.write("\n"+ " hits forced to go to next cache level =\t" + (c.NCL1HitsConvertedToMisses));
+			// outputFileWriter.write("\nL1 hits forced to wait for ongoing NC access to
+			// complete =\t"+(c.NCL1HitsConvertedToHalfMisses));
+			outputFileWriter.write("\n fraction of  reads converted =\t"
+					+ ((double) c.NCL1HitsConvertedToMisses) / c.noOfReadRequests);
+			outputFileWriter.write("\n fraction of read hits converted =\t"
+					+ (double) c.NCL1HitsConvertedToMisses / (double) c.noOfReadHits);
+			outputFileWriter.write("\nCritical read half misses=\t" + c.CriticalHalfMisses);
+			outputFileWriter.write("\nNonCritical read half misses=\t" + c.NonCriticalHalfMisses);
+			outputFileWriter.write("\nFIFO oldest load or load at LSQ head count=\t" + c.fifoLoadCount);
+			outputFileWriter.write("\n");
+			
 			Graph criticalityModule = ((OutOrderExecutionEngine)ArchitecturalComponent.getCore(0).getExecEngine()).criticalitySubsystem.graph;
 			outputFileWriter.write("\n\nloads in the pipeline");
 			outputFileWriter.write("\nnumLoads =\t"+criticalityModule.numLoads_total);

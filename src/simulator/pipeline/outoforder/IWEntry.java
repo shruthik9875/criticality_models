@@ -11,7 +11,9 @@ import generic.OperationType;
 import generic.RequestType;
 import memorysystem.AddressCarryingEvent;
 import memorysystem.Cache;
-
+import pipeline.criticality_subsystem.GraphModel;
+import config.CoreConfig;
+import java.util.ArrayList;
 /**
  * represents an entry in the instruction window
  */
@@ -20,13 +22,16 @@ public class IWEntry {
 	Core core;
 	OutOrderExecutionEngine execEngine;
 	InstructionWindow instructionWindow;
-	
+	static long size;
+	static InstructionWindow inst_window;
 	Instruction instruction;
 	ReorderBufferEntry associatedROBEntry;
 	OperationType opType;
 	boolean isValid;
 	int pos;
-
+	public long IWEntryTime;
+	ArrayList<IWEntry> entryArray = new ArrayList<IWEntry>();
+	static ArrayList<IWEntry> validEntryArray = new ArrayList<IWEntry>();
 	public IWEntry(Core core, int pos,
 			OutOrderExecutionEngine execEngine, InstructionWindow instructionWindow)
 	{
@@ -36,11 +41,17 @@ public class IWEntry {
 		
 		this.pos = pos;
 		isValid = false;
+		this.size = instructionWindow.maxIWSize;
+		this.inst_window = instructionWindow;
 	}
 	
 	
 	public boolean issueInstruction()
 	{
+		if(config.CoreConfig.graphModel == GraphModel.Eric_QOLD)
+		{
+			checkIssue();
+		}
 		if(associatedROBEntry.isRenameDone() == false ||
 				associatedROBEntry.getExecuted() == true)
 		{
@@ -323,7 +334,119 @@ public class IWEntry {
 		return false;
 	}
 
-	
+
+	public void checkIssue() 
+	{ 
+
+		IWEntry tempentry = null; 
+		IWEntry cmpentry = null; 
+		long temptime;		
+		boolean status;
+		long cmptime;
+		boolean check;
+		//ArrayList<IWEntry> entryArray = new ArrayList<IWEntry>();
+		for(int i = 0; i < instructionWindow.maxIWSize; i++) 
+		{
+			tempentry	  = instructionWindow.IW[i];
+			if(tempentry.isValid == true)
+			{
+				entryArray.add(tempentry);
+			}
+		}
+		long size = entryArray.size();
+		//System.out.println("size of array"+"\t"+size);
+		
+		  tempentry = entryArray.get(0); 
+		  temptime = tempentry.getIWEntryTime(); 
+		  status  = tempentry.getAssociatedROBEntry().getIssued();
+		 
+		for(int i = 0; i < size; i++) 
+		{ 
+			
+			/*
+			 * tempentry = entryArray.get(i); temptime = tempentry.getIWEntryTime(); status
+			 * = tempentry.getAssociatedROBEntry().getIssued();
+			 */
+			 
+			//System.out.println("temp"+"\t"+ i+"\t"+tempentry+"\t"+temptime + "\t"+status);
+			
+			int k = i+1;
+			if(k==size)
+			{
+				break;
+			}
+			
+			cmpentry = instructionWindow.IW[k];
+			cmptime = cmpentry.getIWEntryTime();
+			check = cmpentry.getAssociatedROBEntry().getIssued();
+			//System.out.println("cmp"+"\t"+ k +"\t"+cmpentry +"\t"+cmptime + "\t"+check);
+			
+			if (temptime < cmptime) 
+				{ 
+					if(status == true)
+					{
+						tempentry = cmpentry;
+						temptime = cmptime;
+						status = check;
+					}
+
+				} 
+				else
+				{
+					if(check == false)
+					{
+						tempentry = cmpentry;
+						temptime = cmptime;
+						status = check;
+					}
+				}
+			
+		} 
+		tempentry.getAssociatedROBEntry().setCPbit(1);
+		entryArray.clear();
+		
+	}
+	 
+	public static boolean loadIIC(long dstOp)
+	{
+		IWEntry tempentry1 = null;
+		long independent_inst_count=0;
+		
+		for(int i = 0; i < size; i++) 
+		{
+			tempentry1	  = inst_window.IW[i];
+			if(tempentry1.isValid == true)
+			{
+				validEntryArray.add(tempentry1);
+			}
+			
+		}
+		long size1 = validEntryArray.size();
+		for(int j=0; j< size1; j++)
+		{
+			tempentry1 = validEntryArray.get(j);
+			if(tempentry1.associatedROBEntry.getIssued()==false)
+			{
+				if(tempentry1.associatedROBEntry.getOperand1PhyReg1() !=dstOp ||
+						tempentry1.associatedROBEntry.getOperand1PhyReg2()!=dstOp )
+				{
+					independent_inst_count++;
+					}
+			}
+		}
+		validEntryArray.clear();
+		
+		if(independent_inst_count>config.CoreConfig.counterThreshold)
+		{
+			
+			return false;
+		}
+		else
+		{
+			
+			return true;
+		}
+	}
 	public ReorderBufferEntry getAssociatedROBEntry() {
 		return associatedROBEntry;
 	}
@@ -347,5 +470,11 @@ public class IWEntry {
 		this.instruction = instruction;
 		opType = instruction.getOperationType();
 	}
+	public long getIWEntryTime() {
+        return IWEntryTime;
+	}
 
+    public void setIWTime(long IWEntryTime) {
+    	  this.IWEntryTime = IWEntryTime;
+	}
 }

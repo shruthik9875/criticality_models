@@ -167,6 +167,22 @@ public class CriticalitySubsystem {
 					criticalityPredictorTable.train(PC, false);
 				}
 			}
+		if(config.CoreConfig.graphModel == GraphModel.Eric_ALOLD || config.CoreConfig.graphModel == GraphModel.Eric_QOLD)
+			{
+				if(graph.nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load)
+				{
+					long PC = graph.nodes[i].robEntry.getInstruction().getCISCProgramCounter();
+					int CPbitState = graph.nodes[i].robEntry.getCPbit();
+					if(CPbitState == 1)
+					{
+						criticalityPredictorTable.train(PC, true);
+					}
+					else
+					{
+						criticalityPredictorTable.train(PC, false);
+					}
+				}
+			}
 		}
 	}
 	

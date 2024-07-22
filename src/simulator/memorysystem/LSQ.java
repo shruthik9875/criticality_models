@@ -28,20 +28,21 @@ import config.EnergyConfig;
 import memorysystem.LSQEntry.LSQEntryType;
 import pipeline.outoforder.OutOrderCoreMemorySystem;
 import pipeline.outoforder.ReorderBufferEntry;
-
+import generic.GlobalClock;
 import generic.*;
 
 public class LSQ extends SimulationElement
 {
 	CoreMemorySystem containingMemSys;
-	protected LSQEntry[] lsqueue;
+	protected static LSQEntry[] lsqueue;
 	protected int tail; // points to last valid entry
-	protected int head; // points to first valid entry
+	//protected int head; // points to first valid entry
+	public static int head;
 	public int lsqNumLoadEntries;
 	public int lsqNumStoreEntries;
 	protected int curNumLoadsInQ;
 	protected int curNumStoresInQ;
-	protected int lsqSize;
+	protected static int lsqSize;
 
 	public long noOfMemRequests = 0;
 	public long NoOfLd = 0;
@@ -96,6 +97,8 @@ public class LSQ extends SimulationElement
 		entry.setRobEntry(robEntry);
 		entry.setAddr(address);
 		entry.setPC(PC);
+		entry.setLoadEntryTime(GlobalClock.getCurrentTime());
+		entry.setserialNum(entry.getRobEntry().getInstruction().getSerialNo());
 		robEntry.receivedValueThroughLSQForward = false;
 
 		if (isLoad)
@@ -151,7 +154,6 @@ public class LSQ extends SimulationElement
 			misc.Error.showErrorAndExit(" 01 Invalid entry forwarded");
 
 		int tmpIndex;
-
 		if (entry.getIndexInQ() == head)
 			return LSQSearchStatus.ShouldGoToL1;
 		else
@@ -429,7 +431,7 @@ public class LSQ extends SimulationElement
 		if(lsqEntry.isForwarded())
 			return;
 //figure how to call this into cache.java
-		boolean requestIssued = this.containingMemSys.issueRequestToL1Cache(RequestType.Cache_Read, lsqEntry.getAddr(), lsqEntry.getPC());
+		boolean requestIssued = this.containingMemSys.issueRequestToL1Cache(RequestType.Cache_Read, lsqEntry.getAddr(), lsqEntry.getPC(), lsqEntry);
 
 		if(requestIssued == false)
 		{
@@ -440,6 +442,37 @@ public class LSQ extends SimulationElement
 		else
 		{
 			lsqEntry.setIssued(true);
+		}
+	}
+	public static boolean LoadTimeCheck(LSQEntry lsqEntry)
+	{
+		
+		double minTimeStamp = Double.MAX_VALUE;
+		LSQEntry tempentry = null;
+		LSQEntry cmpentry = null;
+		for(int i = 0; i < lsqSize; i++)
+		{
+			cmpentry = lsqueue[i];
+			
+			if(cmpentry.getType()==LSQEntryType.LOAD)
+			{
+				//System.out.println("@lsq"+"\t"+cmpentry.getLoadEntryTime());
+				if (minTimeStamp > cmpentry.getLoadEntryTime())
+				{
+					minTimeStamp = cmpentry.getLoadEntryTime();
+					tempentry = cmpentry;
+					//System.out.println("@lsqcheck"+"\t"+tempentry.getLoadEntryTime());
+				}
+			}
+		}
+		if(lsqEntry == tempentry)
+		{
+			//System.out.println("found entry with least time");
+			return  true;
+		}
+		else
+		{
+			return  false;
 		}
 	}
 
@@ -555,7 +588,7 @@ committed
 
 				boolean requestIssued =
 						containingMemSys.issueRequestToL1Cache(RequestType.Cache_Write,
-								tmpEntry.getAddr(), tmpEntry.getPC());
+								tmpEntry.getAddr(), tmpEntry.getPC(), tmpEntry);
 
 				if(requestIssued == false)
 				{

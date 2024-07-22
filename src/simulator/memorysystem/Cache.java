@@ -51,10 +51,17 @@ import config.CacheDataType;
 import config.CacheEnergyConfig;
 import config.EnergyConfig;
 import config.SystemConfig;
-
 import dram.MainMemoryDRAMController;
-
-//import memorysystem.LSQEntry.LSQEntryType;
+//added for proposed & paper models
+import config.CoreConfig;
+import pipeline.criticality_subsystem.GraphModel;
+import pipeline.outoforder.RenameLogic;
+import pipeline.outoforder.InstructionWindow;
+import pipeline.outoforder.IWEntry;
+import pipeline.outoforder.ReorderBuffer;
+import pipeline.outoforder.ReorderBufferEntry;
+import pipeline.outoforder.*;
+import memorysystem.LSQEntry.LSQEntryType;
 
 public class Cache extends SimulationElement {
 	/* cache parameters */
@@ -109,7 +116,9 @@ public class Cache extends SimulationElement {
 	public NucaType nucaType;
 
 	public long NCL1HitsConvertedToMisses; //non-critical accesses, with line in L1, forced to miss and go to L2
-	public long NCL1HitsConvertedToHalfMisses; //non-critical accesses, with line in L1 and ongoing non-critical access to same line, forced to wait for ongoing access to complete
+	public long NonCriticalHalfMisses; //non-critical accesses, with line in L1 and ongoing non-critical access to same line, forced to wait for ongoing access to complete
+	public long CriticalHalfMisses;
+	public long fifoLoadCount;	
 	public long noOfReadRequests;
 	public long noOfReadHits;
 	
@@ -291,7 +300,7 @@ public class Cache extends SimulationElement {
 			if(requestType==RequestType.Cache_Read || requestType==RequestType.Cache_Write)
 			{
 				noOfRequests++;
-				if(requestType==RequestType.Cache_Read && this.isL1cache() && config.CoreConfig.l1OracleExperiment) {
+				if(requestType==RequestType.Cache_Read && this.isL1cache() && config.CoreConfig.l1OracleExperiment && event.getEntry()!=null) {
 					processAddrInMSHR_OracleExperiment(addr, requestType, event);
 					return;
 				}
@@ -307,7 +316,7 @@ public class Cache extends SimulationElement {
 			case Cache_Read:{
 				noOfRequests++;
 			
-				if(this.isL1cache() && config.CoreConfig.l1OracleExperiment)
+				if(this.isL1cache() && config.CoreConfig.l1OracleExperiment && event.getEntry()!=null)
 				{
 					handleAccessOracleExperiment(addr, requestType, event);
 					break;
@@ -430,7 +439,139 @@ public class Cache extends SimulationElement {
 			this.myprefetcher.handleMissAtAddress(addr);
 		}*/
 	}
-	
+		public boolean LoadCriticalityCheck(long addr, RequestType requestType,AddressCarryingEvent event)
+	{
+		LSQEntry eventEntry = new LSQEntry(LSQEntryType.LOAD, null);
+		
+		OutOrderExecutionEngine containingExecEngine =	(OutOrderExecutionEngine)this.containingMemSys.getCore().getExecEngine();
+		boolean whetherPredictedCritical=false;
+		if (config.CoreConfig.graphModel==GraphModel.Fields ||config.CoreConfig.graphModel==GraphModel.DDG ||config.CoreConfig.graphModel==GraphModel.DDG_CD|| config.CoreConfig.graphModel==GraphModel.base_RISC ||
+				config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP_cacheModel || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP_cacheModel_CD || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP_cacheModel_CD_FU) 
+		{
+			long curr_PC = event.getPC();
+			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
+		}
+		if (config.CoreConfig.graphModel==GraphModel.Lebeck_fifo_head )
+		{
+			eventEntry = event.getEntry();
+			if (eventEntry.getIndexInQ()==LSQ.head) 
+			{
+				fifoLoadCount++;
+				whetherPredictedCritical=true;
+			}
+			else
+			{
+
+				whetherPredictedCritical=false;
+			}
+		}
+		if(config.CoreConfig.graphModel==GraphModel.Lebeck_fifo_oldest)
+		{
+			eventEntry = event.getEntry();
+			//System.out.println("@cache"+eventEntry.getLoadEntryTime());
+			if(LSQ.LoadTimeCheck(eventEntry))
+			{
+				fifoLoadCount++;
+				whetherPredictedCritical=true;
+			}
+			else
+			{
+
+				whetherPredictedCritical=false;
+			}
+		}
+		if(config.CoreConfig.graphModel==GraphModel.Lebeck_singleDependent)
+		{
+			 boolean dependency_check_bit =false;
+			 boolean consumers_only = false;
+			eventEntry = event.getEntry();
+			//System.out.println("@cache"+"\t"+eventEntry);
+			long slNum = eventEntry.getserialNum();
+			if(RenameLogic.LoadCheck(slNum,dependency_check_bit, consumers_only))
+			{
+				//System.out.println("@cache after checking"+"\t"+eventEntry+isPredictedCritical);
+				whetherPredictedCritical=true;
+			}
+			else
+			{
+				//System.out.println("@cache after checking"+"\t"+eventEntry+isPredictedCritical);
+				whetherPredictedCritical=false;
+			}
+		}
+		if(config.CoreConfig.graphModel==GraphModel.Lebeck_multipleDependent)
+		{
+			boolean dependency_check_bit =true;
+			boolean consumers_only = false;
+			eventEntry = event.getEntry();
+			long slNum = eventEntry.getserialNum();
+			if(RenameLogic.LoadCheck(slNum,dependency_check_bit, consumers_only))
+			{
+				whetherPredictedCritical=true;
+			}
+			else
+			{
+
+				whetherPredictedCritical=false;
+			}
+		}
+		if(config.CoreConfig.graphModel==GraphModel.Simanthika_directConsumers)
+		{
+			 boolean dependency_check_bit =false;
+			 boolean consumers_only = true;
+			eventEntry = event.getEntry();
+			//System.out.println("@cache"+"\t"+eventEntry);
+			long slNum = eventEntry.getserialNum();
+			if(RenameLogic.LoadCheck(slNum,dependency_check_bit, consumers_only))
+			{
+				//System.out.println("@cache after checking"+"\t"+eventEntry+isPredictedCritical);
+				whetherPredictedCritical=true;
+			}
+			else
+			{
+				//System.out.println("@cache after checking"+"\t"+eventEntry+isPredictedCritical);
+				whetherPredictedCritical=false;
+			}
+		}
+		if(config.CoreConfig.graphModel==GraphModel.Srikanth_3Criteria)
+		{
+			 boolean dependency_check_bit =true;
+			 boolean consumers_only = true;
+			eventEntry = event.getEntry();
+			int dstOp = eventEntry.getRobEntry().getPhysicalDestinationRegister();
+			//System.out.println("@cache"+"\t"+eventEntry);
+			long slNum = eventEntry.getserialNum();
+			boolean status1 = false;
+			boolean status2 = false;
+			if(RenameLogic.LoadCheck(slNum,dependency_check_bit, consumers_only))
+			{
+				//System.out.println("@cache after checking"+"\t"+eventEntry+isPredictedCritical);
+				//isPredictedCritical=true;
+				status1 = true;
+			}
+			else
+			{
+				//System.out.println("@cache after checking"+"\t"+eventEntry+isPredictedCritical);
+				//isPredictedCritical=false;
+				status1 = false;
+			}
+			if(IWEntry.loadIIC(dstOp))
+			{
+				status2 =true;
+			}
+			else
+			{
+				status2 = false;
+			}
+			whetherPredictedCritical = status1 & status2;
+		}
+		if(config.CoreConfig.graphModel==GraphModel.Eric_ALOLD || config.CoreConfig.graphModel == GraphModel.Eric_QOLD)
+		{
+			long curr_PC = event.getPC();
+			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
+		}
+		return whetherPredictedCritical;
+		
+	}
 	public void handleAccessOracleExperiment(long addr, RequestType requestType,
 			AddressCarryingEvent event) {
 		
@@ -440,26 +581,42 @@ public class Cache extends SimulationElement {
 			numberOfCompulsoryMisses++;
 			addressesAccessedSoFar.add(getLineAddress(addr));
 		}
-
+		LSQEntry eventEntry = event.getEntry();
+		long slNum = eventEntry.getserialNum();
+		
 		CacheLine cl = this.accessAndMark(addr);
 
-		long curr_PC = event.getPC();
-		OutOrderExecutionEngine containingExecEngine =	(OutOrderExecutionEngine)this.containingMemSys.getCore().getExecEngine();
-		boolean isPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
+		//long curr_PC = event.getPC();
+		//OutOrderExecutionEngine containingExecEngine =	(OutOrderExecutionEngine)this.containingMemSys.getCore().getExecEngine();
+		//boolean isPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
 
 
-		if(cl!=null) {
-			if(isPredictedCritical) {
+		boolean isPredictedCritical=LoadCriticalityCheck( addr,  requestType, event);
+		
+		
+		if(cl!=null) 
+		{
+			if (requestType == RequestType.Cache_Read) 
+			{
+				noOfReadHits++;
+			}
+			if(isPredictedCritical) 
+			{
 				hits++;
 				cacheHit(addr, requestType, cl, event);	
 			}
-			else {
+			else 
+			{
 				NCL1HitsConvertedToMisses++;
 				SendtoL2(addr,requestType,event);
 			}
 		}
 		else {
 			misses++;
+			if(this.isL1cache() && config.CoreConfig.graphModel==GraphModel.Srikanth_3Criteria)
+			{
+				RenameLogic.updateLoadMiss(slNum,true);
+			}
 			if (this.mycoherence != null) {
 				if (requestType == RequestType.Cache_Write) {
 					mycoherence.writeMiss(addr, this);
@@ -476,27 +633,39 @@ public class Cache extends SimulationElement {
 			{
 				this.myprefetcher.handleMissAtAddress(addr);
 			}
-//			
+			
 		}
 	}
 			
 	public void processAddrInMSHR_OracleExperiment(long addr, RequestType requestType,
 			AddressCarryingEvent event) {
 	
-		if(toCountCompulsoryMisses
+		/*if(toCountCompulsoryMisses
 				&& addressesAccessedSoFar.contains(getLineAddress(addr)) == false)
 		{
 			numberOfCompulsoryMisses++;
 			addressesAccessedSoFar.add(getLineAddress(addr));
+		}*/
+
+		//CacheLine cl = this.accessAndMark(addr);
+
+		//long curr_PC = event.getPC();
+		//OutOrderExecutionEngine containingExecEngine =	(OutOrderExecutionEngine)this.containingMemSys.getCore().getExecEngine();
+		//boolean isPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
+		boolean isPredictedCritical=LoadCriticalityCheck( addr,  requestType, event);
+		
+		if(isPredictedCritical==false)
+		{
+			NonCriticalHalfMisses++;
+				
 		}
-
-		CacheLine cl = this.accessAndMark(addr);
-
-		long curr_PC = event.getPC();
-		OutOrderExecutionEngine containingExecEngine =	(OutOrderExecutionEngine)this.containingMemSys.getCore().getExecEngine();
-		boolean isPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
-
-		if(cl!=null) {
+		else
+		{
+			CriticalHalfMisses++;
+		}
+		
+		mshr.addToMSHR(event);
+		/*if(cl!=null) {
 			if(isPredictedCritical) {
 				hits++;
 				cacheHit(addr, requestType, cl, event);	
@@ -509,7 +678,7 @@ public class Cache extends SimulationElement {
 		else {
 			halfmisses++;
 			mshr.addToMSHR(event);
-		}
+		}*/
 	}
 
 	public void handleAccess(long addr, RequestType requestType,
@@ -531,7 +700,9 @@ public class Cache extends SimulationElement {
 		// IF HIT
 		
 		if (cl != null) {
-
+				if (requestType == RequestType.Cache_Read) {
+				noOfReadHits++;
+				}
 				hits++;
 				cacheHit(addr, requestType, cl, event);
 			
@@ -555,7 +726,7 @@ public class Cache extends SimulationElement {
 			{
 				this.myprefetcher.handleMissAtAddress(addr);
 			}
-//			
+			
 		}
 	}
 
@@ -564,7 +735,7 @@ public class Cache extends SimulationElement {
 		
 		if (requestType == RequestType.Cache_Read) {
 			sendAcknowledgement(event);
-			noOfReadHits++;
+			//noOfReadHits++;
 		} else if (requestType == RequestType.Cache_Write) {
 			if(event.getRequestingElement() != this
 					&& getPort().getWriteLatencyOfConnectedElement() - getPort().getReadLatencyOfConnectedElement() > 0)

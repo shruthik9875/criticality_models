@@ -35,7 +35,7 @@ public class ReorderBufferEntry {
 	public long executionCompleteTime;
 	public boolean isMispredictedBranch;
 	public boolean isMispredictedPredicate;
-	
+	public int CPbit =0;
 	int pos;
 	
 	OutOrderExecutionEngine execEngine;
@@ -244,7 +244,13 @@ public class ReorderBufferEntry {
 	public void setValid(boolean isValid) {
 		this.isValid = isValid;
 	}
+	public int getCPbit() {
+		return CPbit;
+	}
 
+	public void setCPbit(int CPbit) {
+		this.CPbit = CPbit;
+	}
 	public String toString()
 	{
 		StringBuilder sb = new StringBuilder();

@@ -2,6 +2,13 @@ package pipeline.outoforder;
 
 import java.io.FileWriter;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedList;
+import java.io.PrintStream;
 
 import config.EnergyConfig;
 import config.SimulationConfig;
@@ -16,6 +23,8 @@ import generic.OperandType;
 import generic.OperationType;
 import generic.PortType;
 import generic.SimulationElement;
+import config.CoreConfig;
+import pipeline.outoforder.OutOrderExecutionEngine;
 
 public class RenameLogic extends SimulationElement {
 	
@@ -29,7 +38,16 @@ public class RenameLogic extends SimulationElement {
 	Instruction instruction;
 	ReorderBufferEntry reorderBufferEntry;
 	OperationType opType;
-	
+
+	//added for paper models
+	static int bufferSize= config.CoreConfig.ROBSize;
+	static ArrayList<ReorderBufferEntry> allInstructionsList = new ArrayList<ReorderBufferEntry>();
+	private static Map<Long, DependencyTable> dependencyTableHashMap = new HashMap<Long, DependencyTable>(config.CoreConfig.IntRegFileSize);
+	static HashMap<Integer, LinkedList<ReorderBufferEntry>> instructionMap = new HashMap<Integer,LinkedList<ReorderBufferEntry>>(config.CoreConfig.IntRegFileSize);	
+	int listSize = allInstructionsList.size();
+	public static FileWriter loadDetailsLogger; 
+	public long cycleCount =0;	
+
 	public RenameLogic(Core core, OutOrderExecutionEngine execEngine)
 	{
 		super(PortType.Unlimited, -1, -1 , -1, -1);
@@ -38,6 +56,14 @@ public class RenameLogic extends SimulationElement {
 		decodeBuffer = execEngine.getDecodeBuffer();
 		renameBuffer = execEngine.getRenameBuffer();
 		renameWidth = core.getRenameWidth();
+		if(config.CoreConfig.LogPerLoadSummaries==true)
+		{
+			try {
+				loadDetailsLogger = new FileWriter(config.CoreConfig.PerLoadSummaryFile);
+			} catch (IOException e) {
+				e.printStackTrace();
+			}
+		}
 	}
 	
 	public void performRename()
@@ -78,6 +104,326 @@ public class RenameLogic extends SimulationElement {
 					//assign register for destination operand(s)
 					processDestOperand(reorderBufferEntry);
 					
+	//added for calculating dependents
+if(config.CoreConfig.LogPerLoadSummaries && (reorderBufferEntry.getInstruction().getSerialNo()>1000 && reorderBufferEntry.getInstruction().getSerialNo()<10000 ))
+					{
+						try {
+							
+							loadDetailsLogger.write((String.valueOf(reorderBufferEntry.getInstruction().getSerialNo()))+ ",");
+							loadDetailsLogger.write((String.valueOf(reorderBufferEntry.getInstruction().getOperationType()))+",");
+							loadDetailsLogger.write(String.format("0x%016X", reorderBufferEntry.getInstruction().getCISCProgramCounter()) + ",");
+							loadDetailsLogger.write(String.valueOf(reorderBufferEntry.getInstruction().getSourceOperand1()) + ",");
+							loadDetailsLogger.write(String.valueOf(reorderBufferEntry.getInstruction().getSourceOperand2()) + ",");
+							loadDetailsLogger.write(String.valueOf(reorderBufferEntry.getInstruction().getDestinationOperand()) + ",");
+							loadDetailsLogger.write("\n");
+						} catch (IOException e) {
+							e.printStackTrace();
+						}
+					}
+					
+					// after renaming, add the instruction to allInstructionsList.
+					//adding the ROB entry than instruction as it helps to check registers while looking for dependents.
+					
+				    allInstructionsList.add(reorderBufferEntry);   
+			        long PC = instruction.getCISCProgramCounter();
+			        long branchPC = 0;
+			       //Creating a hashmap for load and its dependents. 
+			        //The key of the hashmap is destination physical register and
+			        //value is linked list with load at head and its dependents as following nodes.
+			       
+			        
+			        //case1: if the current instruction whose renaming is completed is a load, 
+			        		       
+			        LinkedList<ReorderBufferEntry> head = null;
+				    if(instruction.getOperationType() == OperationType.load) 
+				    {
+				    	//Creating an LL for load and adding it to Hashmap
+				    	head = new LinkedList<ReorderBufferEntry>();
+				    	ReorderBufferEntry loadInstruction = reorderBufferEntry;
+				    	
+						  head.add(loadInstruction);
+						 
+						  if (loadInstruction != null) {
+							  //making an entry in allInstructionList
+							 instructionMap.put(reorderBufferEntry.getPhysicalDestinationRegister(), head);
+						  
+						  }
+				    	int destPhyReg = reorderBufferEntry.getPhysicalDestinationRegister();
+				    	int ldSourceOperandPhyReg1 = reorderBufferEntry.getOperand1PhyReg1();
+				    	int ldSourceOperandPhyReg2 = reorderBufferEntry.getOperand1PhyReg2();
+				    	
+				    	// Making entry in dependency Table
+				    	 DependencyTable newEntry = new DependencyTable(false, false, destPhyReg, PC, 0, 0, false,false, branchPC);
+						 dependencyTableHashMap.put(instruction.getSerialNo(),newEntry);
+						    
+				    	//check if current load is dependent directly on previous loads.
+						 //if so update corresponding load counter and set memory reference flag.
+				    	for(DependencyTable item : dependencyTableHashMap.values()) {
+							  int destinationPhysicalRegister = item.getDestinationPhysicalRegister();
+							  if(ldSourceOperandPhyReg1 == destinationPhysicalRegister ||
+							     ldSourceOperandPhyReg2 == destinationPhysicalRegister) {
+								  	int currentCounterValue = item.getCounter();
+								  	item.setmemFlag(true);
+					                item.setCounter(currentCounterValue + 1);
+					               
+					                if (instructionMap.containsKey(destinationPhysicalRegister)) {
+					                	LinkedList<ReorderBufferEntry> existingList = instructionMap.get(destinationPhysicalRegister);
+					                	if (existingList != null) {
+					                		existingList.add(loadInstruction);
+					                		
+					                	}
+					                	
+					                }
+    
+							  	}
+							  }
+				    	// traversing back the list to find the dependencies.
+				    		int Size = allInstructionsList.size();
+				    	    ReorderBufferEntry currentEntry = allInstructionsList.get(Size-1);
+				    	    	if(currentEntry != null) {
+				    	        	boolean foundLoadWithSameDestination = false;
+				    	        	//traversing back and comparing the dependencies 
+				    	        	for (int j = Size - 2; j >= 0 && !foundLoadWithSameDestination; j--) {
+				    	        		//getting the current instruction from the list.
+				    	        		
+				    	        		 ReorderBufferEntry previousEntry = allInstructionsList.get(j);
+				    	     		 
+				    	        		//comparing current instruction to previous instructions till the head of the queue	 
+				    	        		if(currentEntry.getOperand1PhyReg1() == previousEntry.getPhysicalDestinationRegister() ||
+				    	        				currentEntry.getOperand1PhyReg2() == previousEntry.getPhysicalDestinationRegister() ) {
+						    	        		
+						    	        			for (Map.Entry<Integer, LinkedList<ReorderBufferEntry>> entry : instructionMap.entrySet()) {
+						    	        			    int key = entry.getKey();
+						    	        			    LinkedList<ReorderBufferEntry> linkedList = entry.getValue();
+						    	        			    for (ReorderBufferEntry node : linkedList) {
+						    	        			    	//if previous Instruction is dependent on some other load,
+						    	        			    	//we are linking the current node to that particular LL
+						    	        			    	if(node.getPhysicalDestinationRegister() == previousEntry.getPhysicalDestinationRegister())
+						    	        			    	 linkedList.add(currentEntry);
+						    	        			    	 foundLoadWithSameDestination = true;
+						    	        			    	 break;
+						    	        			    }
+						    	        			}
+						    	      }
+       	
+				    	        }
+				    	   }
+				    } 
+				  //case2: if the current instruction whose renaming is completed is a store.
+				    //no need to make entries. just check if store is directly dependent on any load.
+				   
+				    if(reorderBufferEntry.getInstruction().getOperationType() == OperationType.store)
+				    { 
+				    	ReorderBufferEntry storeInstruction = reorderBufferEntry;
+				    	
+				    	int phyDestReg = reorderBufferEntry.getPhysicalDestinationRegister();
+				    	int sTsourcePhyReg1 = reorderBufferEntry.getOperand1PhyReg1();
+				    	int sTsourcePhyReg2 = reorderBufferEntry.getOperand1PhyReg2();
+				    	//check if current store is dependent directly on previous loads.
+						 //if so update corresponding load counter and set memory reference flag.
+				    	for(DependencyTable item : dependencyTableHashMap.values()) {
+				    		int destinationPhysicalRegister = item.getDestinationPhysicalRegister();
+				    		if(sTsourcePhyReg1 == destinationPhysicalRegister ||
+							sTsourcePhyReg2 == destinationPhysicalRegister) {
+				    			
+				    			int currentCounterValue = item.getCounter();
+				    			item.setmemFlag(true);
+				    			item.setCounter(currentCounterValue + 1);
+				
+								  
+				    			//Single hop dependent create a node and inserting in to hashmap
+				    			if (instructionMap.containsKey(destinationPhysicalRegister)) {
+				                	LinkedList<ReorderBufferEntry> existingList = instructionMap.get(destinationPhysicalRegister);
+				                	if (existingList != null) {
+				                		existingList.add(storeInstruction);
+				                		
+				                	}
+				                	
+				                }
+				    			
+				    		}
+				    	}
+				    	// traversing back the list to find the dependencies.
+				    	int Size = allInstructionsList.size();
+			    	    ReorderBufferEntry currentEntry = allInstructionsList.get(Size-1);
+			    	    if (currentEntry != null) {
+				        	boolean foundLoadWithSameDestination = false;
+				    	        	
+				    	         	for (int j = Size - 2; j >= 0 && !foundLoadWithSameDestination; j--) {
+				    	         		
+				    	         		ReorderBufferEntry previousEntry = allInstructionsList.get(j);
+				    	         		
+				    	         		if(currentEntry.getOperand1PhyReg1() == previousEntry.getPhysicalDestinationRegister() ||
+				    	        				currentEntry.getOperand1PhyReg2() == previousEntry.getPhysicalDestinationRegister() ) {
+						    	        		
+						    	        			
+						    	        			for (Map.Entry<Integer, LinkedList<ReorderBufferEntry>> entry : instructionMap.entrySet()) {
+						    	        			    int key = entry.getKey();
+						    	        			    LinkedList<ReorderBufferEntry> linkedList = entry.getValue();
+						    	        			    for (ReorderBufferEntry node : linkedList) {
+						    	        			    	//if previous Instruction is dependent on some other load,
+						    	        			    	//we are linking the current node to that particular LL
+						    	        			    	if(node.getPhysicalDestinationRegister() == previousEntry.getPhysicalDestinationRegister())
+						    	        			    	 linkedList.add(storeInstruction);
+						    	        			    	 foundLoadWithSameDestination = true;
+						    	        			    	 break;
+						    	        			    }
+						    	        			}
+						    	        			
+						    	        		
+				    	        		 }
+			    	        	
+				    	        }
+				    	        	
+				    	        }
+					    	
+				    }
+				  //case3: if the current instruction whose renaming is completed is a branch or a jump.
+				    //no need to make entries. just check if branch or jump is directly dependent on any load.
+				    if(reorderBufferEntry.getInstruction().getOperationType() == OperationType.branch || 
+				       reorderBufferEntry.getInstruction().getOperationType() == OperationType.jump)
+				    { 
+				    	
+				    	ReorderBufferEntry currentEntry = reorderBufferEntry;
+				    	branchPC = currentEntry.getInstruction().getCISCProgramCounter();
+				    	int branchsourcePhyReg1 = reorderBufferEntry.getOperand1PhyReg1();
+				    	int jumpsourcePhyReg1 = reorderBufferEntry.getOperand1PhyReg1();
+				    	int destPhyReg = reorderBufferEntry.getPhysicalDestinationRegister();
+				    	
+				    	//check if current branch or jump is dependent directly on previous loads.
+						 //if so update corresponding load counter and set branch flag.
+				    	for(DependencyTable item : dependencyTableHashMap.values()) {
+				    		int destinationPhysicalRegister = item.getDestinationPhysicalRegister();
+				    		if(branchsourcePhyReg1 == destinationPhysicalRegister ||
+				    				jumpsourcePhyReg1 == destinationPhysicalRegister ) {
+				    			//boolean branchFlag = item.getbranchFlag();
+				    			int currentCounterValue = item.getCounter();
+				    			item.setbranchFlag(true);
+				    			item.setCounter(currentCounterValue + 1);
+				    			item.setbranchPC(branchPC);
+				   				
+				    				if (instructionMap.containsKey(destinationPhysicalRegister)) {
+					                	LinkedList<ReorderBufferEntry> existingList = instructionMap.get(destinationPhysicalRegister);
+					                	if (existingList != null) {
+					                		existingList.add(currentEntry);
+					                		
+					                	}
+					                	
+					                }
+					    			
+				    		}
+				    	}
+				    			
+				    			
+				    			// traversing back the list to find the dependencies.
+				    			int Size = allInstructionsList.size();
+					    	    ReorderBufferEntry entry = allInstructionsList.get(Size-1);
+					    	    	if (entry != null) {
+						    	        
+						    	        	boolean foundLoadWithSameDestination = false;
+		
+						    	         	for (int j = Size - 2; j >= 0 && !foundLoadWithSameDestination; j--) {
+						    	         		
+						    	         		ReorderBufferEntry previousEntry = allInstructionsList.get(j);
+						    	         		
+						    	         		if(currentEntry.getOperand1PhyReg1() == previousEntry.getPhysicalDestinationRegister() ) {
+								    	        		
+								    	     			for (Map.Entry<Integer, LinkedList<ReorderBufferEntry>> setEntry : instructionMap.entrySet()) {
+								    	        			    int key = setEntry.getKey();
+								    	        			    LinkedList<ReorderBufferEntry> linkedList = setEntry.getValue();
+								    	        			    for (ReorderBufferEntry node : linkedList) {
+								    	        			    	//if previous Instruction is dependent on some other load,
+								    	        			    	//we are linking the current node to that particular LL
+								    	        			    	if(node.getPhysicalDestinationRegister() == previousEntry.getPhysicalDestinationRegister())
+								    	        			    	 linkedList.add(entry);
+								    	        			    	 foundLoadWithSameDestination = true;
+								    	        			    	  break;
+								    	        			    }
+								    	        			}
+								    	        		
+						    	        		 }
+						 	
+						    	        }
+				        	
+						    	        }
+			
+			
+				    	
+				    	
+				    }
+				  //case4: if the current instruction whose renaming is completed is a non -memory instruction.
+				    //no need to make entries. just check if instruction is directly dependent on any load.
+				   
+				    if(reorderBufferEntry.getInstruction().getOperationType() != OperationType.load &&
+				       reorderBufferEntry.getInstruction().getOperationType() != OperationType.store &&
+				       reorderBufferEntry.getInstruction().getOperationType() != OperationType.branch && 
+					   reorderBufferEntry.getInstruction().getOperationType() != OperationType.jump ){  
+				    	ReorderBufferEntry nonLdInstruction = reorderBufferEntry;
+				    	
+						  int sourceOperandPhyReg1 = reorderBufferEntry.getOperand1PhyReg1();
+						  int sourceOperandPhyReg2 = reorderBufferEntry.getOperand2PhyReg1();
+						  //int destPhyReg = reorderBufferEntry.getPhysicalDestinationRegister();
+						  for(DependencyTable item : dependencyTableHashMap.values()) {
+							  int destinationPhysicalRegister = item.getDestinationPhysicalRegister();
+
+							  if(sourceOperandPhyReg1 == destinationPhysicalRegister ||
+								 sourceOperandPhyReg2 == destinationPhysicalRegister ) {
+						
+										int currentCounterValue = item.getCounter();
+						                item.setCounter(currentCounterValue + 1);
+						                
+						    			//Single hop dependent create a node and inserting in to hashmap
+						    			if (instructionMap.containsKey(destinationPhysicalRegister)) {
+						                	LinkedList<ReorderBufferEntry> existingList = instructionMap.get(destinationPhysicalRegister);
+						                	if (existingList != null) {
+						                		existingList.add(nonLdInstruction);
+						                		
+						                	}
+						                	
+						                } 
+						                
+						                
+									}
+							}
+						  int Size = allInstructionsList.size();
+				    	    ReorderBufferEntry currentEntry = allInstructionsList.get(Size-1);
+						    
+					    	    
+					    	    if (currentEntry != null) {
+					    	        
+					    	        	boolean foundLoadWithSameDestination = false;
+					    	        	for (int j = Size - 2; j >= 0 &&!foundLoadWithSameDestination; j--) {
+					    	        		//getting the current instruction from the queue.
+					    	        		
+					    	        		 ReorderBufferEntry previousEntry = allInstructionsList.get(j);
+					    	        		
+					    	        		 
+					    	        		//comparing current instruction to previous instructions till the head of the queue	 
+					    	        		if(currentEntry.getOperand1PhyReg1() == previousEntry.getPhysicalDestinationRegister() ||
+					    	        				currentEntry.getOperand2PhyReg1() == previousEntry.getPhysicalDestinationRegister() ) {
+							    	 
+							    	        			for (Map.Entry<Integer, LinkedList<ReorderBufferEntry>> setEntry : instructionMap.entrySet()) {
+							    	        			    int key = setEntry.getKey();
+							    	        			    LinkedList<ReorderBufferEntry> linkedList = setEntry.getValue();
+							    	        			    for (ReorderBufferEntry node : linkedList) {
+							    	        			    	//if previous Instruction is dependent on some other load,
+							    	        			    	//we are linking the current node to that particular LL
+							    	        			    	//node.getInstruction().getSerialNo();
+							    	        			    	if(node.getPhysicalDestinationRegister() == previousEntry.getPhysicalDestinationRegister())
+							    	        			    	 linkedList.add(nonLdInstruction);
+							    	        			    	foundLoadWithSameDestination = true;
+							    	        			    	break;
+							    	        			    }
+							    	        			}
+							    	        		
+					    	        		 }
+	       	
+					    	        }
+	    	        	
+					    	        }
+		    	
+					}
+
 					renameBuffer.enqueue(decodeBuffer.dequeue());
 					reorderBufferEntry.setRenameDone(true);
 					
@@ -98,8 +444,264 @@ public class RenameLogic extends SimulationElement {
 				break;
 			}
 		}
+for (Map.Entry<Integer, LinkedList<ReorderBufferEntry>> entry : instructionMap.entrySet()) {
+		    Integer physicalRegister = entry.getKey();
+		    LinkedList<ReorderBufferEntry> linkedList = entry.getValue();
+		    
+		    int linkedListSize = linkedList.size();
+		    
+		    for (DependencyTable dependecyEntry : dependencyTableHashMap.values()) {
+		        if (dependecyEntry.getDestinationPhysicalRegister() == physicalRegister) {
+	           
+		           dependecyEntry.setmultiHopCounter(linkedListSize);
+		           
+		            break; // Exit the loop once you find the match
+		        }
+		    }
+  
+		}
+	}
+//table checking code 
+	public static boolean LoadCheck(long serialNum, boolean dependecyLoadCheck, boolean consumers_only)
+	{
+		long directDependants=0;
+		long multiHopDependants = 0; 
+		boolean memRef=false;
+		boolean branchDependant=false;
+		boolean loadMiss=false;
+		boolean missPredBranch=false; 		
+		 DependencyTable item = dependencyTableHashMap.get(serialNum);
+
+		    if (item != null) {
+		        int counterValue = item.getCounter();
+		        directDependants = counterValue;
+		        multiHopDependants = item.getmultiHopCounter();
+		        memRef = item.getmemFlag();
+		        branchDependant = item.getbranchFlag();
+		        loadMiss = item.getloadMiss();
+		        missPredBranch = item.getmisPredBranch();
+		    }
+		    
+		    if(dependecyLoadCheck == false && consumers_only == false) 
+		    {
+
+		    	if(directDependants > config.CoreConfig.counterThreshold||memRef||branchDependant)//Lebeck's model checking direct dependants or laod dependant or branch deppendant.
+		    	{
+		    		return true;
+		    	}
+		    	else
+		    	{
+
+		    		return false;
+		    	}
+		    }
+		    if(dependecyLoadCheck == true && consumers_only == false) 
+		    {
+
+		    	if(multiHopDependants > config.CoreConfig.counterThreshold||memRef||branchDependant)//Lebeck's model checking multiple dependants or laod dependant or branch deppendant.
+		    	{
+		    		return true;
+		    	}
+		    	else
+		    	{
+		    		return false;
+		    	}
+		    }
+		    if(dependecyLoadCheck == false && consumers_only == true) 
+		     {
+
+		    	if(directDependants > config.CoreConfig.counterThreshold)//Simanthika 's model. checking direct dependants only.
+		    	{
+		    		return true;
+		    	}
+		    	else
+		    	{
+
+		    		return false;
+		    	}
+		    }
+		    else
+		    {
+		    	if(loadMiss == true && missPredBranch == true)//Srikanth's model 3 criteria
+		    	{
+		    		return true;
+		    	}
+		    	else
+		    	{
+
+		    		return false;
+		    	}
+		    }
+			
 	}
 
+	public static void updateLoadMiss(long serialNum, boolean status)
+	{
+	
+		 DependencyTable item = dependencyTableHashMap.get(serialNum);
+
+		    if (item != null) {
+		    	if(item.getmemFlag()==true) 
+		    	{
+		        item.setloadMiss(status);
+		    	}
+		    }
+		     
+	}
+	public static void updateBranch(long branchPC, boolean status)
+	{
+	
+		 DependencyTable item = dependencyTableHashMap.get(branchPC);
+
+		    if (item != null) {
+		    	if(item.getbranchFlag()==true) 
+		    	{
+		        item.setbranchFlag(status);
+		       	}
+		    }
+		     
+	}
+	public static void  deleteEntry(long pc, long snum, ReorderBufferEntry first)
+	{
+	
+		//once the instructions are committed, remove from allInstrutcions list and 
+		//if a load is committed, remove its entry from dependencytable hashmap and instruction map.
+		/*for(ReorderBufferEntry entry : allInstructionsList ) {
+			if(entry.getInstruction().getSerialNo() == snum) {
+				allInstructionsList.remove(entry);
+		}*/
+		
+		/*for(Iterator<ReorderBufferEntry> itr = allInstructionsList.iterator();itr.hasNext();)
+			
+		{
+						
+			ReorderBufferEntry entry = itr.next();
+			if(entry.getInstruction().getSerialNo()==snum) {
+				itr.remove();
+			}*/
+			
+			Iterator<ReorderBufferEntry> iterator = allInstructionsList.iterator();
+		    
+		    while (iterator.hasNext()) {
+		        ReorderBufferEntry entry = iterator.next();
+		        if (entry.getInstruction().getSerialNo() == snum) {
+		            iterator.remove(); 
+		        }
+		   // }	
+			
+			
+			
+		
+		int destPhyReg = first.getPhysicalDestinationRegister(); 
+		
+		if(first.getInstruction().getOperationType() == OperationType.load) {
+			 dependencyTableHashMap.remove(snum);
+			 
+			if(instructionMap.containsKey(destPhyReg)) {
+				//delete the entry 
+				instructionMap.remove(destPhyReg);
+			}			
+		}
+		
+	}
+	}
+	//dependency table configuration
+	
+	 public class DependencyTable {
+	    private long serialNumber;
+	    private boolean memFlag;
+	    private boolean branchFlag;
+	    private int destinationPhysicalRegister;
+	    private long pc;
+	    private int counter;
+	    private int multiHopCounter;
+	    private boolean loadMiss;
+	    private boolean misPredBranch;
+	    private long branchPC;
+
+	     DependencyTable(boolean memFlag,boolean branchFlag,  int destinationPhysicalRegister, long pc, int counter, int multiHopCounter, boolean loadMiss, boolean misPredBranch, long branchPC) {
+	    	
+	    	this.memFlag = memFlag;
+	    	this.branchFlag = branchFlag;
+	        this.destinationPhysicalRegister = destinationPhysicalRegister;
+	        this.pc = pc;
+	        this.counter = counter;
+	        this.multiHopCounter = multiHopCounter;
+	        this.loadMiss = loadMiss;
+	        this.misPredBranch = misPredBranch;
+	        this.branchPC = branchPC;
+	    	}
+
+	    // Getters and setters 
+	     public long getSerialNumber() {
+	        return serialNumber;
+	     }
+
+	    public void setSerialNumber(long serialNumber) {
+	        this.serialNumber = serialNumber;
+	    	}
+	    public boolean getmemFlag() {
+	    	return memFlag;
+	    }
+	    public void setmemFlag(boolean memFlag) {
+	    	this.memFlag = memFlag;
+	    }
+	    public boolean getloadMiss() {
+	    	return loadMiss;
+	    }
+	    public void setloadMiss(boolean loadMiss) {
+	    	this.loadMiss = loadMiss;
+	    }
+	    public boolean getbranchFlag() {
+	    	return branchFlag;
+	    }
+	    public void setbranchFlag(boolean branchFlag) {
+	    	this.branchFlag = branchFlag;
+	    }
+	    public boolean getmisPredBranch() {
+	    	return misPredBranch;
+	    }
+	    public void setmisPredBranch(boolean misPredBranch) {
+	    	this.misPredBranch = misPredBranch;
+	    }
+	      public int getDestinationPhysicalRegister() {
+		    return destinationPhysicalRegister;
+	      }
+
+	      public void setDestinationPhysicalRegister(int destinationPhysicalRegister) {
+			this.destinationPhysicalRegister = destinationPhysicalRegister;
+	      }
+
+	      public long getPc() {
+	    	  return pc;
+	      }
+
+	      public void setPc(long pc) {
+		       this.pc = pc;
+		    }
+	      public long getbranchPC() {
+	    	  return branchPC;
+	      }
+
+	      public void setbranchPC(long branchPC) {
+		       this.branchPC = branchPC;
+		    }
+	      public int getmultiHopCounter() {
+		    return multiHopCounter;
+		  }
+
+	      public void setmultiHopCounter(int multiHopCounter) {
+		    this.multiHopCounter = multiHopCounter;
+		  }
+	      
+	      public int getCounter() {
+			    return counter;
+			  }
+
+		  public void setCounter(int counter) {
+			  this.counter = counter;
+			  }
+	}
 	/*
 	 * find the physical register(s) corresponding to operand 1
 	 */

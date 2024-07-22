@@ -66,9 +66,9 @@ public class CoreConfig
 	public int RenameWidth;
 	public int IssueWidth;
 	public int RetireWidth;
-	public int ROBSize;
+	public static int ROBSize;
 	public int IWSize;
-	public int IntRegFileSize;
+	public static int IntRegFileSize;
 	public int VectorRegFileSize;
 	public int IntArchRegNum;
 	public int VectorArchRegNum;
@@ -167,13 +167,13 @@ public class CoreConfig
 	
 	//criticality
 	public int slackThresholdForCriticality;
-	public GraphModel graphModel;
+	public static GraphModel graphModel;
 	public int windowSize;
 	public ApportioningStrategy apportioningStrategy;
 	public CounterModel counterModel;
 	public int counterWidth;
 	public int numEntriesPredictorTable;
-	public int counterThreshold;
+	public static int counterThreshold;
 //	increment and decrement tags added by aman
 	public int incrementby;
 	public int decrementby;
@@ -181,6 +181,8 @@ public class CoreConfig
 	public long resetPeriod;
 	public boolean criticalityDump;
 	public boolean graphSnapshot;
+	public static boolean LogPerLoadSummaries;
+	public static String PerLoadSummaryFile;
 	public static boolean l1OracleExperiment;
 	public boolean criticalityBitVector;
 	

@@ -9,8 +9,11 @@ import config.EnergyConfig;
 import generic.Core;
 import generic.Event;
 import generic.EventQueue;
+import generic.GlobalClock;
 import generic.PortType;
 import generic.SimulationElement;
+import memorysystem.LSQEntry;
+import memorysystem.LSQEntry.LSQEntryType;
 
 public class InstructionWindow extends SimulationElement {
 	
@@ -61,7 +64,8 @@ public class InstructionWindow extends SimulationElement {
 		newEntry.setInstruction(ROBEntry.getInstruction());
 		newEntry.setAssociatedROBEntry(ROBEntry);
 		newEntry.setValid(true);
-		
+		newEntry.setIWTime(GlobalClock.getCurrentTime());
+
 		ROBEntry.setAssociatedIWEntry(newEntry);
 		
 		incrementNumAccesses(1);
