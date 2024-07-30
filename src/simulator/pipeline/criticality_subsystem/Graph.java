@@ -7,11 +7,15 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Map.Entry;
 
+
+
 import config.SimulationConfig;
 
 import generic.Core;
 import generic.Instruction;
 import generic.OperationType;
+import generic.OperandType;
+import generic.Operand;
 import pipeline.outoforder.OutOrderExecutionEngine;
 import pipeline.outoforder.ReorderBufferEntry;
 
@@ -19,6 +23,7 @@ public class Graph {
 	
 	public GraphModel graphModel;
 	public int windowSize;
+	public int shiftValue;
 	Node nodes[];
 	int edges[][];
 	
@@ -82,16 +87,18 @@ public class Graph {
 		if(graphModel == GraphModel.Fields)
 		{
 			this.windowSize = 3*windowSize;
-			startIndex = this.windowSize - ROBSize*3 + 1;
+			this.shiftValue = 3*ROBSize;
+			startIndex = this.shiftValue+1 ;
 			increment = 3;
-			endIndex = this.windowSize;
+			endIndex = startIndex + this.shiftValue;
 		}
 		else
 		{
 			this.windowSize = windowSize;
-			startIndex = this.windowSize - ROBSize;
+			this.shiftValue = ROBSize;
+			startIndex = this.shiftValue;
 			increment = 1;
-			endIndex = this.windowSize;
+			endIndex = startIndex + this.shiftValue;
 		}
 		
 		nodes = new Node[this.windowSize];
@@ -158,15 +165,12 @@ public class Graph {
 		if(containingCore.getCoreConfig().graphSnapshot)
 		{
 			slideCount++;
-			if(slideCount == 134000/*25000*/) //roughly 30M instructions when window size is 448
+			if(slideCount == 10)/*134000/*25000*/ //roughly 30M instructions when window size is 448
 			{
 				graphSnapshot();
 			}
 		}
 		
-		int shiftValue = ROBSize;
-		if(graphModel == GraphModel.Fields)
-			shiftValue = ROBSize*3;
 		
 		for(int i = 0; i < windowSize - shiftValue; i++)
 		{
@@ -181,7 +185,7 @@ public class Graph {
 			{
 				edges[i][j] = -1;
 			}
-			
+
 			nodes[i].ASAPSchedule = -1;
 			nodes[i].localALAPSchedule = Integer.MAX_VALUE;
 			nodes[i].globalALAPSchedule = Integer.MAX_VALUE;
@@ -193,12 +197,160 @@ public class Graph {
 	
 	public void insert(ReorderBufferEntry newEntry)
 	{
+		
 		nodes[insertCounter].robEntry.copy(newEntry);
-		nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
+		
+		OperationType op = nodes[insertCounter].robEntry.getInstruction().getOperationType();
+		
+		if(graphModel == GraphModel.DDG || graphModel == GraphModel.DDG_CD)
+			nodes[insertCounter].weight = 1;
+		
+		if(graphModel == GraphModel.base_RISC_MemModel_cacheModel_CD_FU)
+		{
+			nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.operandAvailableTime)/coreStepSize);
+		}
+		
+		if(graphModel == GraphModel.base_RISC || graphModel == GraphModel.base_RISC_MemModel || graphModel == GraphModel.base_RISC_MemModel_PBP
+				|| graphModel == GraphModel.base_RISC_MemModel_PBP_cacheModel || graphModel == GraphModel.base_RISC_MemModel_CacheModel_CD)
+		{
+			switch(op)
+			{
+			case integerALU:
+			{
+				nodes[insertCounter].weight = 1;
+			}
+			case integerMul:
+			{
+				nodes[insertCounter].weight = 4;
+			}
+			case integerDiv:
+			{
+				nodes[insertCounter].weight = 50;
+			}
+			case floatALU:
+			{
+				nodes[insertCounter].weight = 3;
+			}
+			case floatMul:
+			{
+				nodes[insertCounter].weight = 5;
+			}
+			case floatDiv:
+			{
+				nodes[insertCounter].weight = 14;
+			}
+			case integerVectorALU:
+			{
+				nodes[insertCounter].weight = 1;
+			}
+			case integerVectorMul:
+			{
+				nodes[insertCounter].weight = 5;
+			}
+			case floatVectorALU:
+			{
+				nodes[insertCounter].weight = 1;
+			}
+			case floatVectorMul:
+			{
+				nodes[insertCounter].weight = 5;
+			}
+			case FMA:
+			{
+				nodes[insertCounter].weight = 4;
+			}
+			case AES:
+			{
+				nodes[insertCounter].weight = 4;
+			}
+			case vectorString:
+			{
+				nodes[insertCounter].weight = 9;
+			}
+			case bitScan:
+			{
+				nodes[insertCounter].weight = 3;
+			}
+			case vectorShuffle:
+			{
+				nodes[insertCounter].weight = 1;
+			}
+			case LEA:
+			{
+				nodes[insertCounter].weight = 3;
+			}
+			case loadAGU:
+			{
+				nodes[insertCounter].weight = 1;
+			}
+			case storeAGU:
+			{
+				nodes[insertCounter].weight = 1;
+			}
+			case store:
+			{
+				nodes[insertCounter].weight = 1;
+			}
+			} 	    		    	
+		}
+		
+		if(graphModel == GraphModel.base_RISC || graphModel == GraphModel.base_RISC_MemModel)
+		{
+			switch(op)
+			{
+			case branch:
+			{
+				nodes[insertCounter].weight = 1;//1node weight+3edge weight//no branch prediction
+			}
+			case load:
+			{
+				nodes[insertCounter].weight = 6;// 1+5
+			}
+			} 	    		    	
+		}
+		if(graphModel == GraphModel.base_RISC_MemModel_PBP)
+		{
+			switch(op)
+			{
+			case branch:
+			{
+				nodes[insertCounter].weight = 1;//1node weight & no edge.//perfect branch prediction
+			}
+			case load:
+			{
+				nodes[insertCounter].weight = 6;// 1+5
+			}
+			} 	    		    	
+		}
 		if(graphModel == GraphModel.base_RISC_MemModel_PBP_cacheModel)
-			nodes[insertCounter].weight = 5; // approx = (0.85 * L1 latency + 0.15 * L2 latency)
-//		if(graphModel == GraphModel.Proposed6) TODO
-//			nodes[insertCounter].weight = 
+		{
+			switch(op)
+			{
+			case branch:
+			{
+				nodes[insertCounter].weight = 1;//perfect branch prediction
+			}
+			case load:
+			{
+				nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);//load latency from the simulator
+			}
+			} 	    		    	
+	    }
+		if(graphModel == GraphModel.base_RISC_MemModel_CacheModel_CD)
+		{
+			switch(op)
+			{
+			case branch:
+			{
+				nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
+			}
+			case load:
+			{
+				nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);//load latency from the simulator
+			}
+			} 	    		    	
+	    }
+	
 		if(nodes[insertCounter].weight < 0)
 			nodes[insertCounter].weight = 0;
 		insertCounter++;
@@ -216,14 +368,94 @@ public class Graph {
 			insertCounter++;
 		}
 	}
-	
+		
 	public boolean isWindowFull()
 	{
 		return (insertCounter >= windowSize);
 	}
+	public boolean checkRegOperandTypeMatch(ReorderBufferEntry source, ReorderBufferEntry dest) 
+	{
+		Operand src1 = dest.getInstruction().getSourceOperand1();
+		Operand src2 = dest.getInstruction().getSourceOperand2();
+		Operand srcMem1;
+		Operand srcMem2;
+		Operand dst = source.getInstruction().getDestinationOperand();;
+		OperandType dstOperandType = null;
+		OperandType src1OperandType = null;
+		OperandType src2OperandType = null;
+		
+		
+		if(dst==null)
+		{
+			return false;
+		}
+		dstOperandType = source.getInstruction().getDestinationOperand().getOperandType();
+		
+		if(dstOperandType != OperandType.integerRegister && dstOperandType != OperandType.vectorRegister)
+			return false;
+		
+		if(src1!=null)
+		{
+			src1OperandType = src1.getOperandType();
+		}
+		if(src2!=null)
+		{
+			src2OperandType = src2.getOperandType();
+		}
+		
+		if(src1!=null && (src1.getOperandType() == OperandType.integerRegister || src1.getOperandType() == OperandType.vectorRegister))
+		{
+			if(dstOperandType == src1OperandType)
+			{
+				if(source.getPhysicalDestinationRegister() == dest.getOperand1PhyReg1() || source.getPhysicalDestinationRegister() == dest.getOperand1PhyReg2())
+				return true;
+			}
+		}
+		if(src1!=null &&(src1.getOperandType()==OperandType.memory))
+		{
+			srcMem1 = dest.getInstruction().getSourceOperand1().getMemoryLocationFirstOperand();
+			if(srcMem1!=null && (dstOperandType == srcMem1.getOperandType()))
+			{
+				if(source.getPhysicalDestinationRegister() == dest.getOperand1PhyReg1() )
+				return true;
+			}
+			srcMem2 = dest.getInstruction().getSourceOperand1().getMemoryLocationSecondOperand();
+			if(srcMem2!=null && (dstOperandType == srcMem2.getOperandType()))
+			{
+				if(source.getPhysicalDestinationRegister() == dest.getOperand1PhyReg2())
+				return true;
+			}
+		}
+		
+		if(src2!=null &&(src2.getOperandType() == OperandType.integerRegister || src2.getOperandType() == OperandType.vectorRegister))
+		{
+			if(dstOperandType == src2OperandType)
+			{
+				if(source.getPhysicalDestinationRegister() == dest.getOperand2PhyReg1() || source.getPhysicalDestinationRegister() == dest.getOperand2PhyReg2())
+				return true;
+			}
+		}
+		if(src2!=null &&(src2.getOperandType()==OperandType.memory))
+		{
+			srcMem1 = dest.getInstruction().getSourceOperand2().getMemoryLocationFirstOperand();
+			if(srcMem1!=null && (dstOperandType ==srcMem1.getOperandType()))
+			{
+				if(source.getPhysicalDestinationRegister() == dest.getOperand2PhyReg1() )
+				return true;
+			}
+			srcMem2 = dest.getInstruction().getSourceOperand2().getMemoryLocationSecondOperand();
+			if(srcMem2!=null && (dstOperandType ==srcMem2.getOperandType()))
+			{
+				if(source.getPhysicalDestinationRegister() == dest.getOperand2PhyReg2())
+				return true;
+			}
+		}
+		return false;
+	}
 	
 	public void computeEdges()
 	{
+		Boolean operandTypeMatch;
 		switch(graphModel)
 		{
 			case Fields:
@@ -298,11 +530,7 @@ public class Graph {
 						
 						if(source.getThreadID() == dest.getThreadID()
 								&& (/* register dependency */
-									(source.getPhysicalDestinationRegister() != -1
-										&& (source.getPhysicalDestinationRegister() == dest.getOperand1PhyReg1()
-											|| source.getPhysicalDestinationRegister() == dest.getOperand1PhyReg2()
-											|| source.getPhysicalDestinationRegister() == dest.getOperand2PhyReg1()
-											|| source.getPhysicalDestinationRegister() == dest.getOperand2PhyReg2()))
+									(source.getPhysicalDestinationRegister() != -1 && checkRegOperandTypeMatch(source,dest))
 									|| /* memory dependency */
 									(source.getInstruction().getOperationType() == OperationType.store
 										&& dest.getInstruction().getOperationType() == OperationType.load
@@ -310,7 +538,10 @@ public class Graph {
 									))
 						{
 							edges[i][j] = (int)((nodes[i].robEntry.executionCompleteTime - nodes[i].robEntry.issueTime)/coreStepSize) - 1;
+							
 						}
+					
+					
 					}
 				}
 				
@@ -331,6 +562,7 @@ public class Graph {
 					{
 						edges[i][i+3] = 0;
 					}
+					
 				}
 				break;
 			}
@@ -341,8 +573,8 @@ public class Graph {
 			case base_RISC_MemModel:
 			case base_RISC_MemModel_PBP:
 			case base_RISC_MemModel_PBP_cacheModel:
-			case base_RISC_MemModel_PBP_cacheModel_CD:
-			case base_RISC_MemModel_PBP_cacheModel_CD_FU:
+			case base_RISC_MemModel_CacheModel_CD:
+			case base_RISC_MemModel_cacheModel_CD_FU:
 			{
 				//data dependency
 				for(int i = 0; i < insertCounter; i = i + 1)
@@ -371,36 +603,50 @@ public class Graph {
 							break;
 						}
 						
-						if(source.getThreadID() == dest.getThreadID()
+						
+						if(source.getThreadID() == dest.getThreadID()  
 								&& (/* register dependency */
-									(source.getPhysicalDestinationRegister() != -1
-										&& (source.getPhysicalDestinationRegister() == dest.getOperand1PhyReg1()
-											|| source.getPhysicalDestinationRegister() == dest.getOperand1PhyReg2()
-											|| source.getPhysicalDestinationRegister() == dest.getOperand2PhyReg1()
-											|| source.getPhysicalDestinationRegister() == dest.getOperand2PhyReg2()))
+									(source.getPhysicalDestinationRegister() != -1 && checkRegOperandTypeMatch(source,dest))
 									|| /* memory dependency */
 									(source.getInstruction().getOperationType() == OperationType.store
 										&& dest.getInstruction().getOperationType() == OperationType.load
 										&& source.getInstruction().getSourceOperand1MemValue() == dest.getInstruction().getSourceOperand1MemValue())
 									))
 						{
-							edges[i][j] = 0; //edge of zero weight
+							edges[i][j] = 0; //edge of zero weight						
+							
 						}
+						
 					}
 				}
 				
 				//control dependency
-				//TODO Proposed7
+				
+				if(graphModel == GraphModel.base_RISC_MemModel_cacheModel_CD_FU || graphModel == GraphModel.base_RISC_MemModel_CacheModel_CD)
+				{
 				for(int i = 0; i < insertCounter-1; i++)
 				{
 					if(nodes[i].robEntry.isMispredictedBranch)
 					{
-						edges[i][i+1] = 0;
+						edges[i][i+1] = 3;//as per Fields paper.
 					}
 				}
+				}
+				if(graphModel == GraphModel.DDG_CD ||graphModel == GraphModel.base_RISC || graphModel == GraphModel.base_RISC_MemModel)
+				{
+				for(int i = 0; i < insertCounter-1; i++)
+				{
+					if(nodes[i].robEntry.getInstruction().getOperationType()==OperationType.branch)
+					{
+						edges[i][i+1] = 3;//as per Fields paper.
+					}
+				}
+				}
+				
 				
 				//total store order
-				if(graphModel != GraphModel.base_RISC && graphModel != GraphModel.base_RISC_MemModel_PBP)//TODO Proposed 5, 6, 7
+				if( graphModel == GraphModel.base_RISC_MemModel || graphModel == GraphModel.base_RISC_MemModel_PBP 
+						|| graphModel == GraphModel.base_RISC_MemModel_PBP_cacheModel || graphModel == GraphModel.base_RISC_MemModel_CacheModel_CD || graphModel == GraphModel.base_RISC_MemModel_cacheModel_CD_FU)
 				{
 					for(int i = 0; i < insertCounter; i++)
 					{
@@ -419,7 +665,8 @@ public class Graph {
 				}
 				
 				//store to an address must happen after an earlier load to the same address
-				if(graphModel != GraphModel.base_RISC_MemModel && graphModel != GraphModel.base_RISC_MemModel_PBP)//TODO Proposed 5, 6, 7
+				if(graphModel == GraphModel.base_RISC_MemModel || graphModel == GraphModel.base_RISC_MemModel_PBP || graphModel == GraphModel.base_RISC_MemModel_PBP_cacheModel 
+						|| graphModel == GraphModel.base_RISC_MemModel_CacheModel_CD || graphModel == GraphModel.base_RISC_MemModel_cacheModel_CD_FU)
 				{
 					for(int i = 0; i < insertCounter; i++)
 					{
@@ -464,17 +711,6 @@ public class Graph {
 			computeLocalALAPSchedule(i, ASAPGraphRuntime);
 		}
 		
-		int startIndex, increment;
-		if(graphModel == GraphModel.Fields)
-		{
-			startIndex = windowSize/2 + 1;
-			increment = 3;
-		}
-		else
-		{
-			startIndex = windowSize;
-			increment = 1;
-		}
 		for(int i = 0; i < windowSize; i = i + 1)
 		{
 			nodes[i].globalSlack = nodes[i].globalALAPSchedule - nodes[i].ASAPSchedule;
@@ -482,6 +718,8 @@ public class Graph {
 		}
 		
 		computeApportionedSlack();
+	
+		
 		
 		for(int i = startIndex; i < endIndex; i = i + increment)
 		{	
@@ -744,17 +982,22 @@ public class Graph {
 		}
 		
 		//some sanity checks
-
+		
 		if(graphModel != GraphModel.Fields) //TODO sanity check 1 case happens often in fields. assumed as sane. needs more thought!
 		{
+			
+			
 			for(int i = startIndex; i < windowSize-1; i = i + increment)
 			{
+				
 				if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.loadAGU
 						&& nodes[i].globalSlack < nodes[i+increment].globalSlack)
 				{
 					System.out.println("sanity check 1");
 					graphSnapshot();
+					
 				}
+				
 			}
 		}
 		

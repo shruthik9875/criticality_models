@@ -793,11 +793,11 @@ public class XMLParser
 				}
 				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_PBP_cacheModel_CD"))
 				{
-					core.graphModel = GraphModel.base_RISC_MemModel_PBP_cacheModel_CD;
+					core.graphModel = GraphModel.base_RISC_MemModel_CacheModel_CD;
 				}
 				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_PBP_cacheModel_CD_FU"))
 				{
-					core.graphModel = GraphModel.base_RISC_MemModel_PBP_cacheModel_CD_FU;
+					core.graphModel = GraphModel.base_RISC_MemModel_cacheModel_CD_FU;
 				}
 				else if(graphModelString.equalsIgnoreCase("Lebeck_fifo_head"))
 				{

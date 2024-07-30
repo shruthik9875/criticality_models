@@ -35,6 +35,8 @@ public class ReorderBufferEntry {
 	public long executionCompleteTime;
 	public boolean isMispredictedBranch;
 	public boolean isMispredictedPredicate;
+	public long operandAvailableTime=-1;
+	
 	public int CPbit =0;
 	int pos;
 	
@@ -84,7 +86,14 @@ public class ReorderBufferEntry {
 		
 		isExecuted = executed;
 	}
-	
+	public long getOperandTime() 
+	{
+        return operandAvailableTime;
+    	}
+	public void setOperandTime(long opTime)
+	{
+		this.operandAvailableTime = opTime;
+	}
 	public int getPhysicalDestinationRegister()
 	{
 		return physicalDestinationRegister;
@@ -179,6 +188,10 @@ public class ReorderBufferEntry {
 	
 	public void setOperand1Available(boolean isOperand1Available) {
 		this.isOperand1Available = isOperand1Available;
+		if(isOperand1Available==true && isOperand2Available()==true && this.operandAvailableTime==-1)
+		{
+			this.setOperandTime(GlobalClock.getCurrentTime());
+		}
 	}
 	
 	public boolean isOperand2Available() {
@@ -187,6 +200,11 @@ public class ReorderBufferEntry {
 	
 	public void setOperand2Available(boolean isOperand2Available) {
 		this.isOperand2Available = isOperand2Available;
+		if(isOperand2Available()==true && isOperand1Available()==true && this.operandAvailableTime==-1)
+		{
+			this.setOperandTime(GlobalClock.getCurrentTime());
+		}
+		
 	}
 	
 	public boolean isOperand11Available() {
@@ -285,6 +303,7 @@ public class ReorderBufferEntry {
 		this.executionCompleteTime = source.executionCompleteTime;
 		this.isMispredictedBranch = source.isMispredictedBranch;
 		this.receivedValueThroughLSQForward = source.receivedValueThroughLSQForward;
+		this.operandAvailableTime = source.operandAvailableTime;
 	}
 
 }

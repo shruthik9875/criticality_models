@@ -448,6 +448,14 @@ public class ReorderBuffer extends SimulationElement{
 				switch(config.CoreConfig.graphModel)
 				{
 				case Fields:
+				case DDG:
+				case DDG_CD:
+				case base_RISC:
+				case base_RISC_MemModel:
+				case base_RISC_MemModel_PBP:
+				case base_RISC_MemModel_PBP_cacheModel:
+				case base_RISC_MemModel_CacheModel_CD:
+				case base_RISC_MemModel_cacheModel_CD_FU:
 				{
 					if(execEngine.criticalitySubsystem.graph.isWindowFull()  )
 					{
@@ -471,7 +479,8 @@ public class ReorderBuffer extends SimulationElement{
 				if(firstInstruction.getCISCProgramCounter() == -1)
 					firstInstruction.setCISCProgramCounter(lastValidIPSeen);
 				//execEngine.criticalitySubsystem.graph.insert(first);
-				if (config.CoreConfig.graphModel==GraphModel.Fields ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD) 
+				if (config.CoreConfig.graphModel==GraphModel.Fields ||config.CoreConfig.graphModel==GraphModel.DDG ||config.CoreConfig.graphModel==GraphModel.DDG_CD || config.CoreConfig.graphModel==GraphModel.base_RISC ||config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel ||
+						config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP|| config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP_cacheModel || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_CD || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_cacheModel_CD_FU ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD) 
 				
 				{
 					execEngine.criticalitySubsystem.graph.insert(first);

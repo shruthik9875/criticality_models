@@ -446,7 +446,7 @@ public class Cache extends SimulationElement {
 		OutOrderExecutionEngine containingExecEngine =	(OutOrderExecutionEngine)this.containingMemSys.getCore().getExecEngine();
 		boolean whetherPredictedCritical=false;
 		if (config.CoreConfig.graphModel==GraphModel.Fields ||config.CoreConfig.graphModel==GraphModel.DDG ||config.CoreConfig.graphModel==GraphModel.DDG_CD|| config.CoreConfig.graphModel==GraphModel.base_RISC ||
-				config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP_cacheModel || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP_cacheModel_CD || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP_cacheModel_CD_FU) 
+				config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP_cacheModel || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_CD || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_cacheModel_CD_FU) 
 		{
 			long curr_PC = event.getPC();
 			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
