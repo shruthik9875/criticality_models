@@ -180,6 +180,7 @@ public class CoreConfig
 	public boolean periodicReset;
 	public long resetPeriod;
 	public boolean criticalityDump;
+	public boolean DispersionIndex;
 	public boolean graphSnapshot;
 	public static boolean LogPerLoadSummaries;
 	public static String PerLoadSummaryFile;

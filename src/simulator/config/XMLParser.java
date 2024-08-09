@@ -791,17 +791,16 @@ public class XMLParser
 				{
 					core.graphModel = GraphModel.base_RISC_MemModel_PBP_cacheModel;
 				}
-				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_PBP_cacheModel_CD"))
+				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_cacheModel_CD"))
 				{
 					core.graphModel = GraphModel.base_RISC_MemModel_CacheModel_CD;
 				}
-				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_PBP_cacheModel_CD_FU"))
+				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_cacheModel_CD_FU"))
 				{
 					core.graphModel = GraphModel.base_RISC_MemModel_cacheModel_CD_FU;
 				}
 				else if(graphModelString.equalsIgnoreCase("Lebeck_fifo_head"))
 				{
-					//System.out.println("found");
 					core.graphModel = GraphModel.Lebeck_fifo_head;
 				}
 				else if(graphModelString.equalsIgnoreCase("Lebeck_fifo_oldest"))
@@ -873,8 +872,9 @@ public class XMLParser
 				core.periodicReset = Boolean.parseBoolean(getImmediateString("PeriodicReset", criticalityElmnt));
 				core.resetPeriod = Long.parseLong(getImmediateString("ResetPeriod", criticalityElmnt));
 				core.criticalityDump = Boolean.parseBoolean(getImmediateString("CriticalityDump", criticalityElmnt));
+				core.DispersionIndex = Boolean.parseBoolean(getImmediateString("DispersionIndex", criticalityElmnt));
 				core.graphSnapshot = Boolean.parseBoolean(getImmediateString("GraphSnapshot", criticalityElmnt));
-				core.l1OracleExperiment = Boolean.parseBoolean(getImmediateString("L1OracleExperiment", criticalityElmnt));
+				//core.l1OracleExperiment = Boolean.parseBoolean(getImmediateString("L1OracleExperiment", criticalityElmnt));
 				core.criticalityBitVector = Boolean.parseBoolean(getImmediateString("CriticalityBitVector", criticalityElmnt));
 				core.LogPerLoadSummaries= Boolean.parseBoolean(getImmediateString("LogPerLoadSummaries", criticalityElmnt));
 				String PerLoadSummaryFile = getImmediateString("PerLoadSummaryFile", criticalityElmnt);
@@ -1084,6 +1084,7 @@ public class XMLParser
 	
 	private static void setCacheProperties(Element CacheType, CacheConfig cache)
 	{
+		cache.OracleExperiment = Boolean.parseBoolean(getImmediateString("OracleExperiment", CacheType));
 		cache.operatingFreq = Long.parseLong(getImmediateString("Frequency", CacheType));
 		
 		String tempStr = getImmediateString("WriteMode", CacheType);

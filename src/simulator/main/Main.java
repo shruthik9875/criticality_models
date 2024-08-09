@@ -158,6 +158,8 @@ public class Main {
 		
 		if(ArchitecturalComponent.getCore(0).getCoreConfig().criticalityDump)
 			((OutOrderExecutionEngine)ArchitecturalComponent.getCore(0).getExecEngine()).criticalitySubsystem.graph.criticalityDump();
+		if(ArchitecturalComponent.getCore(0).getCoreConfig().DispersionIndex)
+			((OutOrderExecutionEngine)ArchitecturalComponent.getCore(0).getExecEngine()).criticalitySubsystem.graph.dispersionIndex();;
 		
 		if(ArchitecturalComponent.getCore(0).getCoreConfig().criticalityBitVector)
 		{

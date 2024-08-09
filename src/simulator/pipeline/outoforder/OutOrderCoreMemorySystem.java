@@ -69,15 +69,22 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 		
 		if(l1Cache.AMAT == -1)
 		{		
-			lsqueue.getPort().put(
-				new LSQEntryContainingEvent(
-						getCore().getEventQueue(),
-						lsqueue.getLatencyDelay(), 
-						requestingElement,
-						lsqueue, 
-						RequestType.Tell_LSQ_Addr_Ready,
-						robEntry.getLsqEntry(),
-						this.coreID));
+			LSQEntryContainingEvent event1 = new LSQEntryContainingEvent(
+					getCore().getEventQueue(),
+					lsqueue.getLatencyDelay(), 
+					requestingElement,
+					lsqueue, 
+					RequestType.Tell_LSQ_Addr_Ready,
+					robEntry.getLsqEntry(),
+					this.coreID);
+			lsqueue.getPort().put(event1);
+			/*
+			 * lsqueue.getPort().put( new LSQEntryContainingEvent(
+			 * getCore().getEventQueue(), lsqueue.getLatencyDelay(), requestingElement,
+			 * lsqueue, RequestType.Tell_LSQ_Addr_Ready, robEntry.getLsqEntry(),
+			 * this.coreID));
+			 */
+			
 		}
 		else
 		{
@@ -142,7 +149,6 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 //				SystemConfig.numL1HitsBypassed++;
 ////			Aman~
 //		}
-		
 		AddressCarryingEvent addressEvent = new AddressCarryingEvent(getCore().getEventQueue(),
 			0, this, l1Cache, requestType, address, PC, entry);		
 		
@@ -206,6 +212,7 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 		AddressCarryingEvent memResponse = (AddressCarryingEvent) event;
 		long address = memResponse.getAddress();
 		
+			
 		// Unified cache scenario
 		if(iCache==l1Cache)
 		{
@@ -220,7 +227,10 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 		}
 		
 		//if response comes from l1Cache, inform memunit
-		else if(memResponse.getRequestingElement() == l1Cache || memResponse.getRequestingElement() == l1Cache.nextLevel)
+		else if(memResponse.getRequestingElement() == l1Cache
+				|| memResponse.getRequestingElement() == l1Cache.nextLevel
+				|| memResponse.getRequestingElement() == l1Cache.nextLevel.nextLevel
+				|| memResponse.getRequestingElement() == l1Cache.nextLevel.nextLevel.nextLevel)
 		{
 			lsqueue.handleMemResponse(address);
 		}

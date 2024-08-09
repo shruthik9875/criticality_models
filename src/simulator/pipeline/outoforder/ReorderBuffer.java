@@ -226,7 +226,7 @@ public class ReorderBuffer extends SimulationElement{
 			OperationType firstOpType = firstInstruction.getOperationType();								
 			long pc = first.getInstruction().getCISCProgramCounter();
 			long snum = first.getInstruction().getSerialNo();
-
+			
 			if(first.isWriteBackDone() == true)
 			{
 				//has a thread finished?
@@ -456,6 +456,7 @@ public class ReorderBuffer extends SimulationElement{
 				case base_RISC_MemModel_PBP_cacheModel:
 				case base_RISC_MemModel_CacheModel_CD:
 				case base_RISC_MemModel_cacheModel_CD_FU:
+				
 				{
 					if(execEngine.criticalitySubsystem.graph.isWindowFull()  )
 					{
@@ -480,7 +481,8 @@ public class ReorderBuffer extends SimulationElement{
 					firstInstruction.setCISCProgramCounter(lastValidIPSeen);
 				//execEngine.criticalitySubsystem.graph.insert(first);
 				if (config.CoreConfig.graphModel==GraphModel.Fields ||config.CoreConfig.graphModel==GraphModel.DDG ||config.CoreConfig.graphModel==GraphModel.DDG_CD || config.CoreConfig.graphModel==GraphModel.base_RISC ||config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel ||
-						config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP|| config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP_cacheModel || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_CD || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_cacheModel_CD_FU ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD) 
+						config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP|| config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP_cacheModel || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_CD || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_cacheModel_CD_FU 
+						||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD) 
 				
 				{
 					execEngine.criticalitySubsystem.graph.insert(first);
@@ -497,7 +499,7 @@ public class ReorderBuffer extends SimulationElement{
 				
 				if(core.getNoOfInstructionsExecuted()%1000000==0)
 				{					
-					System.out.println(core.getNoOfInstructionsExecuted()/1000000 + " million done on " + core.getCore_number());
+					System.out.println(core.getNoOfInstructionsExecuted()/1000000 + " 1m done on " + core.getCore_number());
 				}
 
 				//debug print

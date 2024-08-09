@@ -301,7 +301,7 @@ public class Directory extends Cache implements Coherence {
 				// If the line is supposed to be fetched from the next level cache, 
 				// we will just send a cacheRead request to this cache
 				// Note that the directory is not coming into the picture. This is just a minor hack to maintain readability of the code
-				c.sendRequestToNextLevel(addr, RequestType.Cache_Read);
+				c.sendRequestToNextLevel(null,addr, RequestType.Cache_Read, null);
 				break;
 			}
 		}

@@ -150,7 +150,7 @@ public class Power4Prefetcher extends Prefetcher {
 	{
 		if(associatedCache.accessValid(addr) == null)
 		{
-			associatedCache.sendRequestToNextLevel(addr, RequestType.Cache_Read);
+			associatedCache.sendRequestToNextLevel(null,addr, RequestType.Cache_Read, null);
 			numberOfPrefetchesIssued++;
 		}
 	}

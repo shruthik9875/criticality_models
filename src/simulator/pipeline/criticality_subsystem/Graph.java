@@ -2,6 +2,7 @@ package pipeline.criticality_subsystem;
 
 import java.io.FileWriter;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -16,6 +17,7 @@ import generic.Instruction;
 import generic.OperationType;
 import generic.OperandType;
 import generic.Operand;
+import pipeline.outoforder.IWEntry;
 import pipeline.outoforder.OutOrderExecutionEngine;
 import pipeline.outoforder.ReorderBufferEntry;
 
@@ -35,7 +37,9 @@ public class Graph {
 	int ROBSize;
 	
 	int insertCounter;
-	
+	ArrayList<Integer> SlackCounts = new ArrayList<Integer>();
+	ArrayList<Double> weightedVMR = new ArrayList<Double>();//based on dynamic instances
+	ArrayList<Integer> pcDynamicInstances = new ArrayList<Integer>();
 	HashMap<Long, SlackCounters> slackCountsForDump;
 	int slideCount;
 	
@@ -128,7 +132,7 @@ public class Graph {
 		
 		
 		
-		if(containingCore.getCoreConfig().criticalityDump)
+		if(containingCore.getCoreConfig().criticalityDump || containingCore.getCoreConfig().DispersionIndex)
 			slackCountsForDump = new HashMap<Long, SlackCounters>();
 		
 //		Below code was added on April 25/22
@@ -723,7 +727,7 @@ public class Graph {
 		
 		for(int i = startIndex; i < endIndex; i = i + increment)
 		{	
-			if(containingCore.getCoreConfig().criticalityDump)
+			if(containingCore.getCoreConfig().criticalityDump || containingCore.getCoreConfig().DispersionIndex)
 			{
 				if(slackCountsForDump.containsKey(nodes[i].robEntry.getInstruction().getCISCProgramCounter()) == false)
 				{
@@ -1411,7 +1415,112 @@ public class Graph {
 			System.err.println("graph snapshot: file write error");
 		}
 	}
+
+	public void dispersionIndex() {
+		StringBuilder dumpfilename = new StringBuilder();
+		dumpfilename.append(SimulationConfig.outputFileName);
+		dumpfilename.append("_dispersionIndex.csv");
+		double mean_pc = 0;
+		double variance_pc = 0;
+		double vmr_pc = 0;
+		double weighted_vmr = 0;
+		double weighted_sum_of_ratios = 0;
+		double weighted_sum_of_pcDynamicInstances = 0;
+		double dispersionIndex = 0;
+		try {
+			FileWriter f = new FileWriter(dumpfilename.toString());
+			Iterator<Entry<Long, SlackCounters>> it = slackCountsForDump.entrySet().iterator();
+		    while (it.hasNext()) {
+		        Map.Entry<Long, SlackCounters> pair = (Map.Entry<Long, SlackCounters>)it.next();		        
+		        SlackCounters counters = pair.getValue();
+		        f.write(String.format("0x%016X", (int)pair.getKey().intValue()));
+		        f.write("\t");
+		        f.write(counters.operation);
+		        f.write("\t");
+		        pcDynamicInstances.add(counters.numDynamicInstances);
+		        f.write(String.valueOf(counters.numDynamicInstances));
+		        f.write("\t");
+		        for(int i = 0; i < SlackCounters.counterSize; i++)
+		        {
+		        	//f.write(String.valueOf(counters.globalSlackCounts[i]));
+		        	//f.write("\t");
+		        	SlackCounts.add(counters.globalSlackCounts[i]);
+		        }
+		        
+		        mean_pc = mean(SlackCounts,counters.numDynamicInstances, SlackCounts.size());
+		        f.write(String.valueOf(mean_pc));
+		        f.write("\t");
+		        variance_pc = variance(SlackCounts,counters.numDynamicInstances, SlackCounts.size(),mean_pc);
+		        f.write(String.valueOf(variance_pc));
+		        f.write("\t");
+		        if(mean_pc!=0)
+		        	vmr_pc = variance_pc / mean_pc;
+		        else
+		        	vmr_pc = 0;
+		        f.write(String.valueOf(vmr_pc));
+		        f.write("\t");
+		        weighted_vmr = vmr_pc * counters.numDynamicInstances;
+		        weightedVMR.add(weighted_vmr);
+		        f.write(String.valueOf(weighted_vmr));
+		        f.write("\t");
+		        f.write("\n");
+				
+		        it.remove(); // avoids a ConcurrentModificationException
+		        SlackCounts.clear();  
+		    }
+		   
+		    for(int j=0; j<weightedVMR.size();j++) 
+		    {
+		    	weighted_sum_of_ratios += weightedVMR.get(j);
+		    	weighted_sum_of_pcDynamicInstances += pcDynamicInstances.get(j);
+		    }
+		    f.write("\n");
+		    f.write("weighted_sum_of_pcDynamicInstances");
+		    f.write(String.valueOf(weighted_sum_of_pcDynamicInstances));
+		    f.write("\n");
+		    f.write("sum of weighted VMRs");
+		    f.write(String.valueOf(weighted_sum_of_ratios));
+		    f.write("\n");
+		    dispersionIndex = weighted_sum_of_ratios / weighted_sum_of_pcDynamicInstances;
+		    f.write("dispersion index based on weighted pcDynamicInstances");
+		    f.write(String.valueOf(dispersionIndex));
+		    f.write("\n");
+		    f.close();
+		} catch (IOException e) {
+			System.err.println("dispersion index dump: file write error");
+		}		
+}
 	
+	
+	static double mean (ArrayList<Integer> a,int d, int n)
+	{
+		// Compute mean (average of elements)
+		int sum = 0;
+
+		for (int i = 0; i < n; i++)
+			sum += a.get(i)*i;
+		double mean = (double)sum / (double)d;
+		return mean;
+	}
+
+	static double variance(ArrayList<Integer> a, int d, int n, double m)
+	{
+		//Compute sum squared differences with mean.
+		double mean = m;
+		double temp1 =0;
+		double temp2 = 0;
+		double temp3 = 0;
+		double sqDiff = 0;
+		for (int i = 0; i < n; i++) 
+		{
+			temp1 = i-mean;
+			temp2 = Math.pow(temp1, 2);
+			temp3 = a.get(i)*temp2;
+			sqDiff += temp3;
+		}
+		return (double)sqDiff / d;
+	}	
+
 }
 
 class Node {

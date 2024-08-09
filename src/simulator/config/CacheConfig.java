@@ -65,7 +65,7 @@ public class CacheConfig
 	public String coherenceName;
 
 	public boolean isDirectory = false;
-	
+	public boolean OracleExperiment =false;
 	public static enum WritePolicy{
 		WRITE_BACK, WRITE_THROUGH
 	}
