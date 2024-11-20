@@ -18,15 +18,17 @@ public class AddressCarryingEvent extends Event implements Cloneable
 	public Event parentEvent=null;
 	public long PC;
 	public LSQEntry entry;
+	public long sNum;
 	public AddressCarryingEvent(EventQueue eventQ, long eventTime,
 			SimulationElement requestingElement,
 			SimulationElement processingElement,
-			RequestType requestType, long address, long PC,  LSQEntry entry) {
+			RequestType requestType, long address, long PC,  LSQEntry entry, long sNum) {
 		super(eventQ, eventTime, requestingElement, processingElement,
 				requestType, -1);
 		this.PC=PC;
 		this.address = address;
 		this.entry = entry;
+		this.sNum = sNum;
 	}
 	public AddressCarryingEvent(EventQueue eventQ, long eventTime,
 			SimulationElement requestingElement,
@@ -93,6 +95,13 @@ public class AddressCarryingEvent extends Event implements Cloneable
 	
 	public void setPC(long PC) {
 		this.PC=PC;
+	}
+	public long getsNum() {
+		return sNum;
+	}
+	
+	public void setsNum(long sNum) {
+		this.sNum=sNum;
 	}
 	public LSQEntry getEntry() {
 		return entry;

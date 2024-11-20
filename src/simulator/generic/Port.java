@@ -1,5 +1,7 @@
 package generic;
 
+import memorysystem.Cache;
+
 public class Port 
 {
 	private SimulationElement connectedElement;
@@ -111,6 +113,11 @@ public class Port
 	
 	public void put(Event event, int noOfSlots)
 	{
+		/*
+		 * if(event.getRequestingElement()!=null &&
+		 * event.getRequestingElement().getClass()==Cache.class ) {
+		 * System.out.println(event.getRequestingElement()); }
+		 */
 		PortRequestType portRequestType;
 		if((event.getRequestType() == RequestType.Cache_Write
 				//if reqE != procE, this means this write request is from upper level
@@ -153,6 +160,7 @@ public class Port
 				availablePortID = 0;
 				occupancy = readOccupancy;
 				latencyOfConnectedElement = readLatencyOfConnectedElement;
+				
 			}
 			else
 			{
@@ -189,6 +197,7 @@ public class Port
 						availablePortID = i;
 					}
 				}
+				
 			}
 			else
 			{
@@ -202,6 +211,7 @@ public class Port
 				}
 			}
 			
+			
 			// If a port is available, set its portBusyUntil field to
 			// current time
 			if(portBusyUntil[availablePortID]<
@@ -210,14 +220,22 @@ public class Port
 				// this port will be busy for next occupancy cycles
 				portBusyUntil[availablePortID] = 
 					GlobalClock.getCurrentTime() + occupancy;
+				
 			}else{
 				// set the port as busy for occupancy cycles
-				portBusyUntil[availablePortID] += occupancy;	
+				portBusyUntil[availablePortID] += occupancy;
+				
+				
 			}
-						
-			// set the time of the event
-			event.addEventTime(portBusyUntil[availablePortID] - occupancy + latencyOfConnectedElement);
 			
+			  if(event.requestType == RequestType.Mem_Response) {
+			  event.addEventTime(portBusyUntil[availablePortID] - occupancy); } 
+			  else 
+				  { event.addEventTime(portBusyUntil[availablePortID] -
+			  occupancy + latencyOfConnectedElement); }
+			 
+			//event.addEventTime(portBusyUntil[availablePortID] - occupancy + latencyOfConnectedElement);
+					
 			// add event in the eventQueue
 			event.getEventQ().addEvent(event);
 		}

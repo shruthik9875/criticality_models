@@ -760,45 +760,173 @@ public class XMLParser
 				}
 				core.LEAPower = getEnergyConfig(leaElmnt);
 				
+				//To print Dataline Details
+				Element cacheanalysisElmnt = (Element)(coreElmnt.getElementsByTagName("cacheanalysis")).item(0);
+				core.LogMemorySystemFunctioning = Boolean.parseBoolean(getImmediateString("LogMemorySystemFunctioning", cacheanalysisElmnt));
+				core.MemorySystemLogFile = getImmediateString("MemorySystemLogFile", cacheanalysisElmnt);
+				
+				//criticality parameters
 				Element criticalityElmnt = (Element)(coreElmnt.getElementsByTagName("Criticality")).item(0);
+				core.ToCompute = Boolean.parseBoolean(getImmediateString("ToCompute", criticalityElmnt));
 				core.slackThresholdForCriticality = Integer.parseInt(getImmediateString("SlackThresholdForCriticality", criticalityElmnt));
 				String graphModelString = getImmediateString("GraphModel", criticalityElmnt);
 				if(graphModelString.equalsIgnoreCase("Fields"))
 				{
 					core.graphModel = GraphModel.Fields;
 				}
-				else if(graphModelString.equalsIgnoreCase("DDG"))
+				
+				else if(graphModelString.equalsIgnoreCase("DDG_NP"))
 				{
-					core.graphModel = GraphModel.DDG;
+					core.graphModel = GraphModel.DDG_NP;
 				}
-				else if(graphModelString.equalsIgnoreCase("DDG_CD"))
+				else if(graphModelString.equalsIgnoreCase("DDG_PBP"))
 				{
-					core.graphModel = GraphModel.DDG_CD;
+					core.graphModel = GraphModel.DDG_PBP;
 				}
-				else if(graphModelString.equalsIgnoreCase("base_RISC"))
+				else if(graphModelString.equalsIgnoreCase("DDG_RBP"))
 				{
-					core.graphModel = GraphModel.base_RISC;
+					core.graphModel = GraphModel.DDG_RBP;
 				}
-				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel"))
+				else if(graphModelString.equalsIgnoreCase("DDG_MemModel_NP"))
 				{
-					core.graphModel = GraphModel.base_RISC_MemModel;
+					core.graphModel = GraphModel.DDG_MemModel_NP;
+				}
+				else if(graphModelString.equalsIgnoreCase("DDG_MemModel_PBP"))
+				{
+					core.graphModel = GraphModel.DDG_MemModel_PBP;
+				}
+				else if(graphModelString.equalsIgnoreCase("DDG_MemModel_RBP"))
+				{
+					core.graphModel = GraphModel.DDG_MemModel_RBP;
+				}
+				else if(graphModelString.equalsIgnoreCase("DDG_CacheModel_NP"))
+				{
+					core.graphModel = GraphModel.DDG_CacheModel_NP;
+				}
+				else if(graphModelString.equalsIgnoreCase("DDG_CacheModel_PBP"))
+				{
+					core.graphModel = GraphModel.DDG_CacheModel_PBP;
+				}
+				else if(graphModelString.equalsIgnoreCase("DDG_CacheModel_RBP"))
+				{
+					core.graphModel = GraphModel.DDG_CacheModel_RBP;
+				}
+				else if(graphModelString.equalsIgnoreCase("DDG_MemModel_CacheModel_NP"))
+				{
+					core.graphModel = GraphModel.DDG_MemModel_CacheModel_NP;
+				}
+				else if(graphModelString.equalsIgnoreCase("DDG_MemModel_CacheModel_PBP"))
+				{
+					core.graphModel = GraphModel.DDG_MemModel_CacheModel_PBP;
+				}
+				else if(graphModelString.equalsIgnoreCase("DDG_MemModel_CacheModel_RBP"))
+				{
+					core.graphModel = GraphModel.DDG_MemModel_CacheModel_RBP;
+				}
+				
+				
+				
+				else if(graphModelString.equalsIgnoreCase("base_RISC_NP"))
+				{
+					core.graphModel = GraphModel.base_RISC_NP;
+				}
+				else if(graphModelString.equalsIgnoreCase("base_RISC_PBP"))
+				{
+					core.graphModel = GraphModel.base_RISC_PBP;
+				}
+				else if(graphModelString.equalsIgnoreCase("base_RISC_RBP"))
+				{
+					core.graphModel = GraphModel.base_RISC_RBP;
+				}
+				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_NP"))
+				{
+					core.graphModel = GraphModel.base_RISC_MemModel_NP;
 				}
 				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_PBP"))
 				{
 					core.graphModel = GraphModel.base_RISC_MemModel_PBP;
 				}
-				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_PBP_cacheModel"))
+				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_RBP"))
 				{
-					core.graphModel = GraphModel.base_RISC_MemModel_PBP_cacheModel;
+					core.graphModel = GraphModel.base_RISC_MemModel_RBP;
 				}
-				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_cacheModel_CD"))
+				else if(graphModelString.equalsIgnoreCase("base_RISC_CacheModel_NP"))
 				{
-					core.graphModel = GraphModel.base_RISC_MemModel_CacheModel_CD;
+					core.graphModel = GraphModel.base_RISC_CacheModel_NP;
 				}
-				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_cacheModel_CD_FU"))
+				else if(graphModelString.equalsIgnoreCase("base_RISC_CacheModel_PBP"))
 				{
-					core.graphModel = GraphModel.base_RISC_MemModel_cacheModel_CD_FU;
+					core.graphModel = GraphModel.base_RISC_CacheModel_PBP;
 				}
+				else if(graphModelString.equalsIgnoreCase("base_RISC_CacheModel_RBP"))
+				{
+					core.graphModel = GraphModel.base_RISC_CacheModel_RBP;
+				}
+				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_CacheModel_NP"))
+				{
+					core.graphModel = GraphModel.base_RISC_MemModel_CacheModel_NP;
+				}
+				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_CacheModel_PBP"))
+				{
+					core.graphModel = GraphModel.base_RISC_MemModel_CacheModel_PBP;
+				}
+				else if(graphModelString.equalsIgnoreCase("base_RISC_MemModel_CacheModel_RBP"))
+				{
+					core.graphModel = GraphModel.base_RISC_MemModel_CacheModel_RBP;
+				}
+				
+				
+				
+				else if(graphModelString.equalsIgnoreCase("FU_NP"))
+				{
+					core.graphModel = GraphModel.FU_NP;
+				}
+				else if(graphModelString.equalsIgnoreCase("FU_PBP"))
+				{
+					core.graphModel = GraphModel.FU_PBP;
+				}
+				else if(graphModelString.equalsIgnoreCase("FU_RBP"))
+				{
+					core.graphModel = GraphModel.FU_RBP;
+				}
+				else if(graphModelString.equalsIgnoreCase("FU_MemModel_NP")) 
+				{
+					core.graphModel = GraphModel.FU_MemModel_NP; 
+				} 
+				else if(graphModelString.equalsIgnoreCase("FU_MemModel_PBP"))
+				{ core.graphModel = GraphModel.FU_MemModel_PBP; 
+				} 
+				else if(graphModelString.equalsIgnoreCase("FU_MemModel_RBP")) 
+				{ 
+					core.graphModel = GraphModel.FU_MemModel_RBP; 
+				} 
+				else if(graphModelString.equalsIgnoreCase("FU_CacheModel_NP")) 
+				{ 
+					core.graphModel =  GraphModel.FU_CacheModel_NP; 
+				} 
+				else if(graphModelString.equalsIgnoreCase("FU_CacheModel_PBP")) 
+				{ 
+					core.graphModel = GraphModel.FU_CacheModel_PBP; 
+				} 
+				else if(graphModelString.equalsIgnoreCase("FU_CacheModel_RBP")) 
+				{ 
+					core.graphModel = GraphModel.FU_CacheModel_RBP; 
+				}
+				else if(graphModelString.equalsIgnoreCase("FU_MemModel_CacheModel_NP"))
+				{
+					core.graphModel = GraphModel.FU_MemModel_CacheModel_NP;
+				}
+				else if(graphModelString.equalsIgnoreCase("FU_MemModel_CacheModel_PBP"))
+				{
+					core.graphModel = GraphModel.FU_MemModel_CacheModel_PBP;
+				}
+				else if(graphModelString.equalsIgnoreCase("FU_MemModel_CacheModel_RBP"))
+				{
+					core.graphModel = GraphModel.FU_MemModel_CacheModel_RBP;
+				}
+				
+				
+				
 				else if(graphModelString.equalsIgnoreCase("Lebeck_fifo_head"))
 				{
 					core.graphModel = GraphModel.Lebeck_fifo_head;
@@ -872,6 +1000,7 @@ public class XMLParser
 				core.periodicReset = Boolean.parseBoolean(getImmediateString("PeriodicReset", criticalityElmnt));
 				core.resetPeriod = Long.parseLong(getImmediateString("ResetPeriod", criticalityElmnt));
 				core.criticalityDump = Boolean.parseBoolean(getImmediateString("CriticalityDump", criticalityElmnt));
+				core.temporalDump = Boolean.parseBoolean(getImmediateString("TemporalDump", criticalityElmnt));
 				core.DispersionIndex = Boolean.parseBoolean(getImmediateString("DispersionIndex", criticalityElmnt));
 				core.graphSnapshot = Boolean.parseBoolean(getImmediateString("GraphSnapshot", criticalityElmnt));
 				//core.l1OracleExperiment = Boolean.parseBoolean(getImmediateString("L1OracleExperiment", criticalityElmnt));
@@ -1085,6 +1214,7 @@ public class XMLParser
 	private static void setCacheProperties(Element CacheType, CacheConfig cache)
 	{
 		cache.OracleExperiment = Boolean.parseBoolean(getImmediateString("OracleExperiment", CacheType));
+		cache.AllHits = Boolean.parseBoolean(getImmediateString("AllHits", CacheType));
 		cache.operatingFreq = Long.parseLong(getImmediateString("Frequency", CacheType));
 		
 		String tempStr = getImmediateString("WriteMode", CacheType);

@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.util.zip.GZIPOutputStream;
 
+import main.ArchitecturalComponent;
 import main.CustomObjectPool;
 import pipeline.branchpredictor.TAGESCL.TAGESCL;
 import config.EmulatorConfig;
@@ -29,6 +30,8 @@ import pipeline.criticality_subsystem.PredictorTable;
 import pipeline.criticality_subsystem.GraphModel;
 import config.BranchPredictorConfig.BP;
 import pipeline.outoforder.RenameLogic;
+
+import java.lang.Float;
 public class ReorderBuffer extends SimulationElement{
 	
 	private Core core;	
@@ -59,6 +62,11 @@ public class ReorderBuffer extends SimulationElement{
 	long targetMispredCount;
 	long lastValidIPSeen;
 	
+	long headIndexAtExecutionTime =0;
+	float penalty =0;
+	long br_penalty=0;
+	long diff =0;
+	long CurrentBranchIndex=0;
 	long numAccesses;
 	
 	public BufferedWriter bw;
@@ -295,6 +303,12 @@ public class ReorderBuffer extends SimulationElement{
 						anyMispredictedBranch = true;
 						mispredCount++;
 						first.isMispredictedBranch = true;
+						
+						CurrentBranchIndex = head;
+						headIndexAtExecutionTime = first.getHeadPosition();
+						//System.out.println("inside commits"+"\t"+first.getInstruction().getSerialNo()+"\t"+first.getInstruction().getOperationType()+"\t"+CurrentBranchIndex+"\t"+headIndexAtExecutionTime);
+						//System.out.println(CurrentBranchIndex+"\t"+headIndexAtExecutionTime);
+						
 						if(config.CoreConfig.graphModel == GraphModel.Srikanth_3Criteria)
 						{
 							RenameLogic.updateBranch(pc, prediction);
@@ -344,6 +358,7 @@ public class ReorderBuffer extends SimulationElement{
 						anyMispredictedBranch = true;
 						targetMispredCount++;
 						first.isMispredictedBranch = true;
+						
 					}
 					
 					this.execEngine.getBTB().BTBTrain(lastValidIPSeen, actualTarget);
@@ -378,6 +393,7 @@ public class ReorderBuffer extends SimulationElement{
 						
 						anyMispredictedBranch = true;
 						predicateMispredCount++;
+						
 					}
 					
 					//train predictor
@@ -443,25 +459,60 @@ public class ReorderBuffer extends SimulationElement{
 					writeInstructionToDynamicTraceFile(firstInstruction, first.isMispredictedBranch, first.isMispredictedPredicate);
 				}
 				
+				if(config.CoreConfig.ToCompute == true) 
+				{
 				//criticality training
 				//if(execEngine.criticalitySubsystem.graph.isWindowFull())
 				switch(config.CoreConfig.graphModel)
 				{
 				case Fields:
-				case DDG:
-				case DDG_CD:
-				case base_RISC:
-				case base_RISC_MemModel:
+					
+				case DDG_NP:
+				case DDG_PBP:
+				case DDG_RBP:
+				case DDG_MemModel_NP:
+				case DDG_MemModel_PBP:
+				case DDG_MemModel_RBP:
+				case DDG_CacheModel_NP:
+				case DDG_CacheModel_PBP:
+				case DDG_CacheModel_RBP:
+				case DDG_MemModel_CacheModel_NP:
+				case DDG_MemModel_CacheModel_PBP:
+				case DDG_MemModel_CacheModel_RBP:
+					
+				case base_RISC_NP:
+				case base_RISC_PBP:
+				case base_RISC_RBP:
+				case base_RISC_MemModel_NP:
 				case base_RISC_MemModel_PBP:
-				case base_RISC_MemModel_PBP_cacheModel:
-				case base_RISC_MemModel_CacheModel_CD:
-				case base_RISC_MemModel_cacheModel_CD_FU:
+				case base_RISC_MemModel_RBP:
+				case base_RISC_CacheModel_NP:
+				case base_RISC_CacheModel_PBP:
+				case base_RISC_CacheModel_RBP:
+				case base_RISC_MemModel_CacheModel_NP:
+				case base_RISC_MemModel_CacheModel_PBP:
+				case base_RISC_MemModel_CacheModel_RBP:
+					
+				case FU_NP:
+				case FU_PBP:
+				case FU_RBP:
+				case FU_MemModel_NP:
+				case FU_MemModel_PBP:
+				case FU_MemModel_RBP:
+				case FU_CacheModel_NP:
+				case FU_CacheModel_PBP:
+				case FU_CacheModel_RBP:
+				case FU_MemModel_CacheModel_NP:
+				case FU_MemModel_CacheModel_PBP:
+				case FU_MemModel_CacheModel_RBP:
 				
 				{
 					if(execEngine.criticalitySubsystem.graph.isWindowFull()  )
 					{
+						
 						execEngine.criticalitySubsystem.graph.computeEdges();
 						execEngine.criticalitySubsystem.graph.computeCriticality();
+						//execEngine.criticalitySubsystem.graph.printWindow();
 						execEngine.criticalitySubsystem.train();
 						execEngine.criticalitySubsystem.graph.slideWindow();
 					}
@@ -480,14 +531,29 @@ public class ReorderBuffer extends SimulationElement{
 				if(firstInstruction.getCISCProgramCounter() == -1)
 					firstInstruction.setCISCProgramCounter(lastValidIPSeen);
 				//execEngine.criticalitySubsystem.graph.insert(first);
-				if (config.CoreConfig.graphModel==GraphModel.Fields ||config.CoreConfig.graphModel==GraphModel.DDG ||config.CoreConfig.graphModel==GraphModel.DDG_CD || config.CoreConfig.graphModel==GraphModel.base_RISC ||config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel ||
-						config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP|| config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP_cacheModel || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_CD || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_cacheModel_CD_FU 
-						||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD) 
+				if (config.CoreConfig.graphModel==GraphModel.Fields ||
+						config.CoreConfig.graphModel==GraphModel.DDG_NP||config.CoreConfig.graphModel==GraphModel.DDG_PBP ||config.CoreConfig.graphModel==GraphModel.DDG_RBP||
+						config.CoreConfig.graphModel==GraphModel.DDG_MemModel_NP ||config.CoreConfig.graphModel==GraphModel.DDG_MemModel_PBP || config.CoreConfig.graphModel==GraphModel.DDG_MemModel_RBP ||
+						config.CoreConfig.graphModel==GraphModel.DDG_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.DDG_CacheModel_PBP || config.CoreConfig.graphModel==GraphModel.DDG_CacheModel_RBP ||
+						config.CoreConfig.graphModel==GraphModel.DDG_MemModel_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.DDG_MemModel_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.DDG_MemModel_CacheModel_RBP ||
+						config.CoreConfig.graphModel==GraphModel.base_RISC_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_RBP ||
+						config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_RBP ||
+						config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_RBP ||
+						config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_RBP || 		
+						config.CoreConfig.graphModel==GraphModel.FU_NP ||	config.CoreConfig.graphModel==GraphModel.FU_PBP ||config.CoreConfig.graphModel==GraphModel.FU_RBP ||	
+						config.CoreConfig.graphModel==GraphModel.FU_MemModel_NP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_PBP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_RBP ||					
+						config.CoreConfig.graphModel==GraphModel.FU_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.FU_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.FU_CacheModel_RBP 	||				
+						config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_RBP 	||				
+						
+						config.CoreConfig.graphModel==GraphModel.Eric_QOLD ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD ) 
 				
 				{
 					execEngine.criticalitySubsystem.graph.insert(first);
 				}
+				
+				}
 				RenameLogic.deleteEntry( pc,  snum, first);
+				//System.out.println(pc +"\t"+snum +"\t"+first.getInstruction().getOperationType()); 
 				//free ROB entry
 				retireInstructionAtHead();
 				
@@ -531,7 +597,8 @@ public class ReorderBuffer extends SimulationElement{
 		
 		if(anyMispredictedBranch)
 		{
-			handleBranchMisprediction();
+			
+			handleBranchMisprediction(CurrentBranchIndex, headIndexAtExecutionTime);
 		}
 	}
 	
@@ -542,6 +609,8 @@ public class ReorderBuffer extends SimulationElement{
 		ROB[head].executionCompleteTime = -1;
 		ROB[head].isMispredictedBranch = false;
 		ROB[head].issueTime = -1;
+		ROB[head].operandAvailableTime = -1;
+		ROB[head].headPosition = -2;
 		if(head == tail)
 		{
 			head = -1;
@@ -554,8 +623,32 @@ public class ReorderBuffer extends SimulationElement{
 		incrementNumAccesses(1);
 	}
 	
-	void handleBranchMisprediction()
+	void handleBranchMisprediction(long CurrentBranchPosition, long headIndexAtExecutionTime)
 	{
+		float temp;
+		if(headIndexAtExecutionTime>CurrentBranchPosition) 
+		{
+			diff = MaxROBSize - (Math.abs(CurrentBranchPosition - headIndexAtExecutionTime));
+		}
+		else
+		{
+		diff = Math.abs(CurrentBranchPosition - headIndexAtExecutionTime);
+		}
+		//System.out.println("@handle branch mispred"+"\t"+headIndexAtExecutionTime +"\t"+CurrentBranchPosition + "\t"+ diff);
+		//System.out.println(headIndexAtExecutionTime +"\t"+CurrentBranchPosition + "\t"+ diff);
+		if(diff!=0) 
+		{
+			temp = ((float)(MaxROBSize - diff) / (float) ((float)MaxROBSize/2.0));
+		penalty =  temp*core.getBranchMispredictionPenalty();
+		br_penalty = Math.round(penalty);
+	//	System.out.println("branch mis pred"+"\t"+br_penalty+"\t"+temp+"\t"+temp*core.getBranchMispredictionPenalty());
+		}
+		else
+		{
+			br_penalty = core.getBranchMispredictionPenalty();
+			//System.out.println("not branch mis pred"+"\t"+br_penalty);
+		}
+		
 		if(SimulationConfig.debugMode)
 		{
 			System.out.println("branch mispredicted");
@@ -573,7 +666,7 @@ public class ReorderBuffer extends SimulationElement{
 		//set-up event that signals end of misprediction penalty period
 		core.getEventQueue().addEvent(
 				new MispredictionPenaltyCompleteEvent(
-						GlobalClock.getCurrentTime() + core.getBranchMispredictionPenalty() * core.getStepSize(),
+						GlobalClock.getCurrentTime() + br_penalty * core.getStepSize(),
 						null,
 						this,
 						RequestType.MISPRED_PENALTY_COMPLETE));
@@ -885,5 +978,17 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 		power.printEnergyStats(outputFileWriter, componentName);
 		return power;
 	}
-
+	public static void writelog(String msg)
+	{
+		if(ArchitecturalComponent.getCore(0).getCoreConfig().LogMemorySystemFunctioning == true
+				&& ArchitecturalComponent.getCore(0).getNoOfInstructionsExecuted() >= 0 && ArchitecturalComponent.getCore(0).getNoOfInstructionsExecuted() <= 100000) {
+			try {
+				pipeline.outoforder.OutOrderCoreMemorySystem.Cache_LSQ_DetailsLogger.write(msg);
+				//System.out.print(msg);
+			} catch (IOException e) {
+			e.printStackTrace();
+			}
+		}
+		
+	}
 }

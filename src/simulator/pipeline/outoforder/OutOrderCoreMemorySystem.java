@@ -14,6 +14,10 @@ import memorysystem.CoreMemorySystem;
 import memorysystem.LSQEntry;
 import memorysystem.LSQEntryContainingEvent;
 import memorysystem.coherence.Directory;
+import pipeline.criticality_subsystem.GraphModel;
+
+import java.io.FileWriter;
+import java.io.IOException;
 
 import config.SystemConfig;
 
@@ -21,11 +25,19 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 	
 
 	OutOrderExecutionEngine containingExecEngine;
-	
+	public static FileWriter Cache_LSQ_DetailsLogger;
 	public OutOrderCoreMemorySystem(Core core) {
 		super(core);
 		core.getExecEngine().setCoreMemorySystem(this);
 		containingExecEngine = (OutOrderExecutionEngine)core.getExecEngine();
+		if(core.getCoreConfig().LogMemorySystemFunctioning == true)
+		{
+			try {
+				Cache_LSQ_DetailsLogger = new FileWriter(core.getCoreConfig().MemorySystemLogFile);
+			} catch (IOException e) {
+				e.printStackTrace();
+			}
+		}
 	}
 	
 
@@ -104,6 +116,7 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 	public boolean issueRequestToL1Cache(RequestType requestType, 
 											long address, long PC, LSQEntry entry)
 	{
+		long sNum = entry.serialNum;
 		if(l1Cache.AMAT != -1)
 		{
 			if(requestType == RequestType.Cache_Read)
@@ -149,12 +162,26 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 //				SystemConfig.numL1HitsBypassed++;
 ////			Aman~
 //		}
-		AddressCarryingEvent addressEvent = new AddressCarryingEvent(getCore().getEventQueue(),
-			0, this, l1Cache, requestType, address, PC, entry);		
 		
-		if(l1Cache.isBusy(address)) {
-			return false;
+		OutOrderExecutionEngine containingExecEngine =	(OutOrderExecutionEngine)ArchitecturalComponent.getCore(0).getExecEngine();
+		boolean whetherPredictedCritical=false;
+		if (config.CoreConfig.graphModel==GraphModel.Fields)
+		{
+			long curr_PC = PC;
+			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
 		}
+		
+		
+		AddressCarryingEvent addressEvent = new AddressCarryingEvent(getCore().getEventQueue(),
+			0, this, l1Cache, requestType, address, PC, entry,sNum);	
+		
+		  if(l1Cache.isBusy(address)) { return false; }
+		 
+		/*
+		 * if(whetherPredictedCritical==true) { if(l1Cache.isBusy(address)) { return
+		 * false; } } if(whetherPredictedCritical==false) {
+		 * if(l1Cache.is80pBusy(address)) { return false; } }
+		 */
 		if(requestType == RequestType.Cache_Write)
 		{
 			Cache c = l1Cache;
@@ -168,7 +195,14 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 			this.l1Cache.incrementNumberOfOutstandingWrites();
 		}
 		
-		this.l1Cache.getPort().put(addressEvent);		
+		this.l1Cache.getPort().put(addressEvent);
+		
+		
+		if(ArchitecturalComponent.getCore(0).getCoreConfig().LogMemorySystemFunctioning==true)
+		{
+		String msg = "req.2.l1"+"\t"+"line_addr-"+String.format("0x%016X",(address>>>6))+"\t"+"req.byte-"+String.format("0x%016X",address)+"\t"+"req.type-"+requestType+"\t"+"time-"+GlobalClock.getCurrentTime()+"\t"+"other.details"+":"+"sl.no.-"+sNum+"\t"+addressEvent.serializationID+  "\n";
+		ReorderBuffer.writelog(msg);
+		}
 		return true;
 	}
 	

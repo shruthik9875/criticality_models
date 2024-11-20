@@ -62,6 +62,7 @@ public class ExecutionLogic extends SimulationElement {
 	
 	public void handleExecutionCompletion(ReorderBufferEntry reorderBufferEntry)
 	{
+		long headPosition = ROB.head;
 		//assertions
 		if(reorderBufferEntry.getExecuted() == true ||
 				reorderBufferEntry.isRenameDone() == false ||
@@ -87,7 +88,8 @@ public class ExecutionLogic extends SimulationElement {
 		
 		//set execution complete
 		reorderBufferEntry.setExecuted(true);
-		
+		reorderBufferEntry.setHeadPosition(headPosition);
+		//System.out.println("@execu"+"\t"+reorderBufferEntry.getInstruction().getSerialNo()+"\t"+reorderBufferEntry.getInstruction().getOperationType()+"\t"+headPosition);
 		//wake up dependent instructions
 		if(reorderBufferEntry.getInstruction().getDestinationOperand() != null)
 		{

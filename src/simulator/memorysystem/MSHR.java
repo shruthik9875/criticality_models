@@ -72,7 +72,16 @@ public class MSHR {
     			
     			return false;
         }
-
+        
+        public boolean is80pMSHRFull(long addr) {
+    		if(mshrSize >= 0.8*mshrMaxSize)
+    			return true;
+    		
+			if(containingCache.numberOfLinesOfSetInMSHR(addr) >= 0.8  * containingCache.assoc - 1)
+				return true;
+			
+			return false;
+    }
         public void printMSHR() {
                 System.out.println("\nMSHR of " + this + "\n");
                 for (LinkedList<AddressCarryingEvent> missList : missRegister) {

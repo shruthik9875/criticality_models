@@ -28,6 +28,7 @@ public class InorderCoreMemorySystem_MII extends CoreMemorySystem {
 	public boolean issueRequestToL1Cache(RequestType requestType, 
 											long address,long PC, LSQEntry entry)
 	{
+		long sNum = entry.serialNum;
 		if(l1Cache.AMAT != -1)
 		{
 			if(requestType == RequestType.Cache_Read)
@@ -44,7 +45,7 @@ public class InorderCoreMemorySystem_MII extends CoreMemorySystem {
 		int tlbMissPenalty = performDTLBLookup(address, inorderPipeline);
 		
 		AddressCarryingEvent addressEvent = new AddressCarryingEvent(getCore().getEventQueue(),
-			tlbMissPenalty, this, l1Cache, requestType, address, PC, entry);
+			tlbMissPenalty, this, l1Cache, requestType, address, PC, entry, sNum);
 		
 		if(l1Cache.isBusy(address)) {
 			return false;

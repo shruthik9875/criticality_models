@@ -165,7 +165,12 @@ public class CoreConfig
 	public int[] VectorShufflePortNumbers;
 	public int[] LEAPortNumbers;
 	
+	//cacheanalysis
+		public boolean LogMemorySystemFunctioning;
+	    public String MemorySystemLogFile;
+	
 	//criticality
+	public static boolean ToCompute;
 	public int slackThresholdForCriticality;
 	public static GraphModel graphModel;
 	public int windowSize;
@@ -180,6 +185,7 @@ public class CoreConfig
 	public boolean periodicReset;
 	public long resetPeriod;
 	public boolean criticalityDump;
+	public boolean temporalDump;
 	public boolean DispersionIndex;
 	public boolean graphSnapshot;
 	public static boolean LogPerLoadSummaries;
@@ -233,6 +239,7 @@ public class CoreConfig
 	public EnergyConfig BitScanPower;
 	public EnergyConfig VectorShufflePower;
 	public EnergyConfig LEAPower;
+	
 	
 	public int getICacheLatency() {
 		int latency = 0;

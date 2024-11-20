@@ -37,7 +37,7 @@ public class Graph {
 	int ROBSize;
 	
 	int insertCounter;
-	ArrayList<Integer> SlackCounts = new ArrayList<Integer>();
+	ArrayList<Long> SlackCounts = new ArrayList<Long>();
 	ArrayList<Double> weightedVMR = new ArrayList<Double>();//based on dynamic instances
 	ArrayList<Integer> pcDynamicInstances = new ArrayList<Integer>();
 	HashMap<Long, SlackCounters> slackCountsForDump;
@@ -173,6 +173,7 @@ public class Graph {
 			{
 				graphSnapshot();
 			}
+			
 		}
 		
 		
@@ -206,155 +207,283 @@ public class Graph {
 		
 		OperationType op = nodes[insertCounter].robEntry.getInstruction().getOperationType();
 		
-		if(graphModel == GraphModel.DDG || graphModel == GraphModel.DDG_CD)
-			nodes[insertCounter].weight = 1;
+		//class 1 : node weight approximated to 1 with load & branch exceptions
 		
-		if(graphModel == GraphModel.base_RISC_MemModel_cacheModel_CD_FU)
+		//1A: all nodes weight =1 including load & branch
+		if(graphModel == GraphModel.DDG_NP || graphModel == GraphModel.DDG_PBP ||
+				graphModel == GraphModel.DDG_MemModel_NP ||graphModel == GraphModel.DDG_MemModel_PBP )
 		{
-			nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.operandAvailableTime)/coreStepSize);
+			nodes[insertCounter].weight = 1;
 		}
+		//1B: all nodes weight =1 including branch & load weight based on simulation
+		if(graphModel == GraphModel.DDG_CacheModel_NP || graphModel == GraphModel.DDG_CacheModel_PBP ||
+				graphModel == GraphModel.DDG_MemModel_CacheModel_NP ||graphModel == GraphModel.DDG_MemModel_CacheModel_PBP)
+		{
+			if(op == OperationType.load )
+			{
+				nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
+			}
+			else
+			{
+				nodes[insertCounter].weight = 1;
+			}
+		}
+		//1C: all nodes weight =1 including load & branch weight based on simulation
+		if(graphModel == GraphModel.DDG_RBP || graphModel == GraphModel.DDG_MemModel_RBP)
+		{
+			if(op == OperationType.branch )
+			{
+				nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
+			}
+			else
+			{
+				nodes[insertCounter].weight = 1;
+			}
+		}
+		//1D: all nodes weight =1 , load & branch weight based on simulation
+		if(graphModel == GraphModel.DDG_CacheModel_RBP || graphModel == GraphModel.DDG_MemModel_CacheModel_RBP)
+		{
+			if(op == OperationType.branch ||op == OperationType.load  )
+			{
+				nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
+			}
+			else
+			{
+				nodes[insertCounter].weight = 1;
+			}
+		}
+
 		
-		if(graphModel == GraphModel.base_RISC || graphModel == GraphModel.base_RISC_MemModel || graphModel == GraphModel.base_RISC_MemModel_PBP
-				|| graphModel == GraphModel.base_RISC_MemModel_PBP_cacheModel || graphModel == GraphModel.base_RISC_MemModel_CacheModel_CD)
+		
+		
+		//class 2: node weight is FU execution time, load =6 & branch =1
+		
+		if(config.CoreConfig.graphModel==GraphModel.base_RISC_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_RBP ||
+		config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_RBP ||
+		config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_RBP ||
+		config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_RBP  		
+		)
 		{
 			switch(op)
 			{
 			case integerALU:
 			{
 				nodes[insertCounter].weight = 1;
+				break;
 			}
 			case integerMul:
 			{
 				nodes[insertCounter].weight = 4;
+				break;
 			}
 			case integerDiv:
 			{
 				nodes[insertCounter].weight = 50;
+				break;
 			}
 			case floatALU:
 			{
 				nodes[insertCounter].weight = 3;
+				break;
 			}
 			case floatMul:
 			{
 				nodes[insertCounter].weight = 5;
+				break;
 			}
 			case floatDiv:
 			{
 				nodes[insertCounter].weight = 14;
+				break;
 			}
 			case integerVectorALU:
 			{
 				nodes[insertCounter].weight = 1;
+				break;
 			}
 			case integerVectorMul:
 			{
 				nodes[insertCounter].weight = 5;
+				break;
 			}
 			case floatVectorALU:
 			{
 				nodes[insertCounter].weight = 1;
+				break;
 			}
 			case floatVectorMul:
 			{
 				nodes[insertCounter].weight = 5;
+				break;
 			}
 			case FMA:
 			{
 				nodes[insertCounter].weight = 4;
+				break;
 			}
 			case AES:
 			{
 				nodes[insertCounter].weight = 4;
+				break;
 			}
 			case vectorString:
 			{
 				nodes[insertCounter].weight = 9;
+				break;
 			}
 			case bitScan:
 			{
 				nodes[insertCounter].weight = 3;
+				break;
 			}
 			case vectorShuffle:
 			{
 				nodes[insertCounter].weight = 1;
+				break;
 			}
 			case LEA:
 			{
 				nodes[insertCounter].weight = 3;
+				break;
 			}
 			case loadAGU:
 			{
 				nodes[insertCounter].weight = 1;
+				break;
 			}
 			case storeAGU:
 			{
 				nodes[insertCounter].weight = 1;
+				break;
 			}
 			case store:
 			{
 				nodes[insertCounter].weight = 1;
+				break;
 			}
 			} 	    		    	
 		}
+		//2A: all node weight is FU execution time, load =6 & branch =1
+		if(graphModel == GraphModel.base_RISC_NP || graphModel == GraphModel.base_RISC_PBP || 
+		graphModel == GraphModel.base_RISC_MemModel_NP || graphModel == GraphModel.base_RISC_MemModel_PBP )
+		{
+			switch(op)
+			{
+				case branch:
+				{
+					nodes[insertCounter].weight = 1;//1node weight & no edge.//perfect branch prediction
+					break;
+				}
+				case load:
+				{
+					nodes[insertCounter].weight = 6;// 1+5
+					break;
+				}
+			} 	    		    	
+		}
+		// 2B: all node weight is FU execution time,  branch =1 & load = based on simulation
+		if(graphModel == GraphModel.base_RISC_CacheModel_NP || graphModel == GraphModel.base_RISC_CacheModel_PBP ||	
+		graphModel == GraphModel.base_RISC_MemModel_CacheModel_NP || graphModel == GraphModel.base_RISC_MemModel_CacheModel_PBP)
+		{
+			switch(op)
+			{
+				case branch:
+				{
+					nodes[insertCounter].weight = 1;//perfect branch prediction
+					break;
+				}
+				case load:
+				{
+					nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);//load latency from the simulator
+					break;
+				}
+			} 	    		    	
+	    }
+		// 2C: all node weight is FU execution time,  branch =based on simulation & load = 6 
+		if(graphModel == GraphModel.base_RISC_RBP || graphModel == GraphModel.base_RISC_MemModel_RBP )
+		{
+			switch(op)
+			{
+				case branch:
+				{
+					nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
+					break;
+				}
+				case load:
+				{
+					nodes[insertCounter].weight = 6;
+					break;
+				}
+			} 	    		    	
+	    }
+		// 2D: all node weight is FU execution time,  branch & load =based on simulation 
+		if(graphModel == GraphModel.base_RISC_CacheModel_RBP || graphModel == GraphModel.base_RISC_MemModel_CacheModel_RBP )
+		{
+			switch(op)
+			{
+				case branch:
+				{
+					nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
+					break;
+				}
+				case load:
+				{
+					nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);//load latency from the simulator
+					break;
+				}
+			} 	    		    	
+	    }
 		
-		if(graphModel == GraphModel.base_RISC || graphModel == GraphModel.base_RISC_MemModel)
-		{
-			switch(op)
-			{
-			case branch:
-			{
-				nodes[insertCounter].weight = 1;//1node weight+3edge weight//no branch prediction
-			}
-			case load:
-			{
-				nodes[insertCounter].weight = 6;// 1+5
-			}
-			} 	    		    	
-		}
-		if(graphModel == GraphModel.base_RISC_MemModel_PBP)
-		{
-			switch(op)
-			{
-			case branch:
-			{
-				nodes[insertCounter].weight = 1;//1node weight & no edge.//perfect branch prediction
-			}
-			case load:
-			{
-				nodes[insertCounter].weight = 6;// 1+5
-			}
-			} 	    		    	
-		}
-		if(graphModel == GraphModel.base_RISC_MemModel_PBP_cacheModel)
-		{
-			switch(op)
-			{
-			case branch:
-			{
-				nodes[insertCounter].weight = 1;//perfect branch prediction
-			}
-			case load:
-			{
-				nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);//load latency from the simulator
-			}
-			} 	    		    	
-	    }
-		if(graphModel == GraphModel.base_RISC_MemModel_CacheModel_CD)
-		{
-			switch(op)
-			{
-			case branch:
-			{
-				nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
-			}
-			case load:
-			{
-				nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);//load latency from the simulator
-			}
-			} 	    		    	
-	    }
-	
+		//class 3: node weight involves operand available time with load and branch exceptions
+		
+		//3A: all nodes weight = operand available time including load & branch
+				if(graphModel == GraphModel.FU_NP || graphModel == GraphModel.FU_PBP ||
+						graphModel == GraphModel.FU_MemModel_NP ||graphModel == GraphModel.FU_MemModel_PBP )
+				{
+					nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.operandAvailableTime)/coreStepSize);
+				}
+				
+		//3B: all nodes weight = operand available time including branch & load weight based on simulation
+				if(graphModel == GraphModel.FU_CacheModel_NP || graphModel == GraphModel.FU_CacheModel_PBP ||
+						graphModel == GraphModel.FU_MemModel_CacheModel_NP ||graphModel == GraphModel.FU_MemModel_CacheModel_PBP)
+				{
+					if(op == OperationType.load )
+					{
+						nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
+					}
+					else
+					{
+						nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.operandAvailableTime)/coreStepSize);
+					}
+				}
+				
+		//3C: all nodes weight operand available time including load & branch weight based on simulation
+				if(graphModel == GraphModel.FU_RBP || graphModel == GraphModel.FU_MemModel_RBP)
+				{
+					if(op == OperationType.branch )
+					{
+						nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
+					}
+					else
+					{
+						nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.operandAvailableTime)/coreStepSize);
+					}
+				}		
+		//3D: all nodes weight operand available time , load & branch weight based on simulation
+				if(graphModel == GraphModel.FU_CacheModel_RBP || graphModel == GraphModel.FU_MemModel_CacheModel_RBP)
+				{
+					if(op == OperationType.branch ||op == OperationType.load  )
+					{
+						nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
+					}
+					else
+					{
+						nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.operandAvailableTime)/coreStepSize);
+					}
+				}
+		
+		
+		// Fields case
 		if(nodes[insertCounter].weight < 0)
 			nodes[insertCounter].weight = 0;
 		insertCounter++;
@@ -571,14 +700,44 @@ public class Graph {
 				break;
 			}
 			
-			case DDG:
-			case DDG_CD:
-			case base_RISC:
-			case base_RISC_MemModel:
+			case DDG_NP:
+			case DDG_PBP:
+			case DDG_RBP:
+			case DDG_MemModel_NP:
+			case DDG_MemModel_PBP:
+			case DDG_MemModel_RBP:
+			case DDG_CacheModel_NP:
+			case DDG_CacheModel_PBP:
+			case DDG_CacheModel_RBP:
+			case DDG_MemModel_CacheModel_NP:
+			case DDG_MemModel_CacheModel_PBP:
+			case DDG_MemModel_CacheModel_RBP:
+				
+			case base_RISC_NP:
+			case base_RISC_PBP:
+			case base_RISC_RBP:
+			case base_RISC_MemModel_NP:
 			case base_RISC_MemModel_PBP:
-			case base_RISC_MemModel_PBP_cacheModel:
-			case base_RISC_MemModel_CacheModel_CD:
-			case base_RISC_MemModel_cacheModel_CD_FU:
+			case base_RISC_MemModel_RBP:
+			case base_RISC_CacheModel_NP:
+			case base_RISC_CacheModel_PBP:
+			case base_RISC_CacheModel_RBP:
+			case base_RISC_MemModel_CacheModel_NP:
+			case base_RISC_MemModel_CacheModel_PBP:
+			case base_RISC_MemModel_CacheModel_RBP:
+				
+			case FU_NP:
+			case FU_PBP:
+			case FU_RBP:
+			case FU_MemModel_NP:
+			case FU_MemModel_PBP:
+			case FU_MemModel_RBP:
+			case FU_CacheModel_NP:
+			case FU_CacheModel_PBP:
+			case FU_CacheModel_RBP:
+			case FU_MemModel_CacheModel_NP:
+			case FU_MemModel_CacheModel_PBP:
+			case FU_MemModel_CacheModel_RBP:
 			{
 				//data dependency
 				for(int i = 0; i < insertCounter; i = i + 1)
@@ -625,32 +784,47 @@ public class Graph {
 				}
 				
 				//control dependency
-				
-				if(graphModel == GraphModel.base_RISC_MemModel_cacheModel_CD_FU || graphModel == GraphModel.base_RISC_MemModel_CacheModel_CD)
+				//realistic branch predictor case. 3 cycles penalty in case of mis-prediction.
+				if(graphModel == GraphModel.DDG_RBP || graphModel == GraphModel.DDG_MemModel_RBP || graphModel == GraphModel.DDG_CacheModel_RBP || graphModel == GraphModel.DDG_MemModel_CacheModel_RBP ||
+						graphModel == GraphModel.base_RISC_RBP  || graphModel == GraphModel.base_RISC_MemModel_RBP ||graphModel == GraphModel.base_RISC_CacheModel_RBP ||graphModel == GraphModel.base_RISC_MemModel_CacheModel_RBP ||
+						graphModel == GraphModel.FU_RBP ||	graphModel == GraphModel.FU_MemModel_RBP|| graphModel == GraphModel.FU_CacheModel_RBP ||graphModel == GraphModel.FU_MemModel_CacheModel_RBP	)
 				{
-				for(int i = 0; i < insertCounter-1; i++)
-				{
-					if(nodes[i].robEntry.isMispredictedBranch)
+					for(int i = 0; i < insertCounter-1; i++)
 					{
-						edges[i][i+1] = 3;//as per Fields paper.
+						if(nodes[i].robEntry.isMispredictedBranch)
+						{
+							for(int j=i; j < insertCounter-1; j++)
+							{
+								edges[i][j+1] = 3;//as per Fields paper.
+							}
+						}
 					}
 				}
-				}
-				if(graphModel == GraphModel.DDG_CD ||graphModel == GraphModel.base_RISC || graphModel == GraphModel.base_RISC_MemModel)
+				//no predictor case. whenever a branch, 3 cycles taken.
+				if(graphModel == GraphModel.DDG_NP || graphModel == GraphModel.DDG_MemModel_NP || graphModel == GraphModel.DDG_CacheModel_NP || graphModel == GraphModel.DDG_MemModel_CacheModel_NP ||
+				graphModel == GraphModel.base_RISC_NP  || graphModel == GraphModel.base_RISC_MemModel_NP ||graphModel == GraphModel.base_RISC_CacheModel_NP ||graphModel == GraphModel.base_RISC_MemModel_CacheModel_NP ||
+				graphModel == GraphModel.FU_NP || graphModel == GraphModel.FU_MemModel_NP ||	graphModel == GraphModel.FU_CacheModel_NP ||	graphModel == GraphModel.FU_MemModel_CacheModel_NP	)	
 				{
-				for(int i = 0; i < insertCounter-1; i++)
-				{
-					if(nodes[i].robEntry.getInstruction().getOperationType()==OperationType.branch)
+					for(int i = 0; i < insertCounter-1; i++)
 					{
-						edges[i][i+1] = 3;//as per Fields paper.
+						if(nodes[i].robEntry.getInstruction().getOperationType()==OperationType.branch)
+						{
+							for(int j=i; j < insertCounter-1; j++)
+							{
+								edges[i][j+1] = 3;//as per Fields paper.
+							}
+						}
 					}
 				}
-				}
-				
-				
+								
 				//total store order
-				if( graphModel == GraphModel.base_RISC_MemModel || graphModel == GraphModel.base_RISC_MemModel_PBP 
-						|| graphModel == GraphModel.base_RISC_MemModel_PBP_cacheModel || graphModel == GraphModel.base_RISC_MemModel_CacheModel_CD || graphModel == GraphModel.base_RISC_MemModel_cacheModel_CD_FU)
+				if( graphModel == GraphModel.DDG_MemModel_NP || graphModel == GraphModel.DDG_MemModel_PBP ||graphModel == GraphModel.DDG_MemModel_RBP ||
+					graphModel == GraphModel.DDG_MemModel_CacheModel_NP ||graphModel == GraphModel.DDG_MemModel_CacheModel_PBP ||graphModel == GraphModel.DDG_MemModel_CacheModel_RBP ||	
+					graphModel == GraphModel.base_RISC_MemModel_NP ||graphModel == GraphModel.base_RISC_MemModel_PBP ||graphModel == GraphModel.base_RISC_MemModel_RBP ||
+					graphModel == GraphModel.base_RISC_MemModel_CacheModel_NP || graphModel == GraphModel.base_RISC_MemModel_CacheModel_PBP ||graphModel == GraphModel.base_RISC_MemModel_CacheModel_RBP ||
+					graphModel == GraphModel.FU_MemModel_NP || graphModel == GraphModel.FU_MemModel_PBP ||	graphModel == GraphModel.FU_MemModel_RBP ||
+					graphModel == GraphModel.FU_MemModel_CacheModel_NP || graphModel == GraphModel.FU_MemModel_CacheModel_PBP ||	graphModel == GraphModel.FU_MemModel_CacheModel_RBP
+					)			
 				{
 					for(int i = 0; i < insertCounter; i++)
 					{
@@ -669,8 +843,13 @@ public class Graph {
 				}
 				
 				//store to an address must happen after an earlier load to the same address
-				if(graphModel == GraphModel.base_RISC_MemModel || graphModel == GraphModel.base_RISC_MemModel_PBP || graphModel == GraphModel.base_RISC_MemModel_PBP_cacheModel 
-						|| graphModel == GraphModel.base_RISC_MemModel_CacheModel_CD || graphModel == GraphModel.base_RISC_MemModel_cacheModel_CD_FU)
+				if( graphModel == GraphModel.DDG_MemModel_NP || graphModel == GraphModel.DDG_MemModel_PBP ||graphModel == GraphModel.DDG_MemModel_RBP ||
+						graphModel == GraphModel.DDG_MemModel_CacheModel_NP ||graphModel == GraphModel.DDG_MemModel_CacheModel_PBP ||graphModel == GraphModel.DDG_MemModel_CacheModel_RBP ||	
+						graphModel == GraphModel.base_RISC_MemModel_NP ||graphModel == GraphModel.base_RISC_MemModel_PBP ||graphModel == GraphModel.base_RISC_MemModel_RBP ||
+						graphModel == GraphModel.base_RISC_MemModel_CacheModel_NP || graphModel == GraphModel.base_RISC_MemModel_CacheModel_PBP ||graphModel == GraphModel.base_RISC_MemModel_CacheModel_RBP ||
+						graphModel == GraphModel.FU_MemModel_NP || graphModel == GraphModel.FU_MemModel_PBP ||	graphModel == GraphModel.FU_MemModel_RBP ||
+						graphModel == GraphModel.FU_MemModel_CacheModel_NP || graphModel == GraphModel.FU_MemModel_CacheModel_PBP ||	graphModel == GraphModel.FU_MemModel_CacheModel_RBP
+						)
 				{
 					for(int i = 0; i < insertCounter; i++)
 					{
@@ -739,7 +918,10 @@ public class Graph {
 				SlackCounters counter = slackCountsForDump.get(nodes[i].robEntry.getInstruction().getCISCProgramCounter());
 				counter.numDynamicInstances++;
 				if(nodes[i].globalSlack < SlackCounters.counterSize)
+					{
 					counter.globalSlackCounts[nodes[i].globalSlack]++;
+					
+				}
 				else
 					counter.globalSlackCounts[SlackCounters.counterSize-1]++;
 				if(nodes[i].localSlack < SlackCounters.counterSize)
@@ -1013,6 +1195,9 @@ public class Graph {
 				graphSnapshot();
 			}
 		}
+		
+		  
+		 
 	}
 	
 	void computeASAPSchedule(int nodeIndex)
@@ -1344,9 +1529,11 @@ public class Graph {
 		graphfilename.append(SimulationConfig.outputFileName);
 		graphfilename.append("_graph.gv");
 		
-		int s = startIndex;
-		if(graphModel == GraphModel.Fields)
-			s = s - 1;
+		
+		  int s = startIndex; 
+		  if(graphModel == GraphModel.Fields) 
+			  s = s - 1;
+		 
 		
 		try {
 			FileWriter f = new FileWriter(graphfilename.toString());
@@ -1354,8 +1541,10 @@ public class Graph {
 			f.write("digraph criticality_graph {\n");
 			
 			for(int i = s; i < endIndex; i++)
+			//for(int i=0;i<windowSize;i++)
 			{
 				for(int j = s; j < endIndex; j++)
+				//for(int j = 0; j < windowSize; j++)
 				{
 					if(edges[i][j] > -1)
 					{
@@ -1373,6 +1562,7 @@ public class Graph {
 			}
 			
 			for(int i = s; i < endIndex; i++)
+			//for(int i=0;i<windowSize;i++)
 			{
 				f.write(String.valueOf(i));
 				f.write(" [label=\"");
@@ -1386,19 +1576,25 @@ public class Graph {
 					f.write(String.valueOf((int)((nodes[i].robEntry.executionCompleteTime - nodes[i].robEntry.issueTime)/coreStepSize)));
 				else
 					f.write(String.valueOf(nodes[i].weight));
-				f.write("; ");
-//				f.write(String.valueOf(nodes[i].ASAPSchedule));
-//				f.write(" ");
-//				f.write(String.valueOf(nodes[i].globalALAPSchedule));
-//				f.write(" ");
+				f.write(" ");
+				f.write(String.valueOf((int)((nodes[i].robEntry.executionCompleteTime))));
+				f.write(" ");
+				f.write(String.valueOf((int)((nodes[i].robEntry.issueTime))));
+				f.write(" ");
+				f.write(String.valueOf((int)((nodes[i].robEntry.operandAvailableTime))));
+				f.write(" ");
+				f.write(String.valueOf(nodes[i].ASAPSchedule));
+				f.write(" ");
+				f.write(String.valueOf(nodes[i].globalALAPSchedule));
+				f.write(" ");
 //				f.write(String.valueOf(nodes[i].localALAPSchedule));
 //				f.write(" ");
 				f.write(String.valueOf(nodes[i].globalSlack));
-				f.write(" ");
-				f.write(String.valueOf(nodes[i].localSlack));
-				f.write(" ");
-				f.write(String.valueOf(nodes[i].apportionedSlack));
 				f.write("\"");
+				//f.write(String.valueOf(nodes[i].localSlack));
+				//f.write(" ");
+				//f.write(String.valueOf(nodes[i].apportionedSlack));
+				//f.write("\"");
 				if(nodes[i].globalSlack == 0)
 					f.write(" shape=box ");
 				if(i%3 == 0 && graphModel == GraphModel.Fields)
@@ -1444,7 +1640,7 @@ public class Graph {
 		        {
 		        	//f.write(String.valueOf(counters.globalSlackCounts[i]));
 		        	//f.write("\t");
-		        	SlackCounts.add(counters.globalSlackCounts[i]);
+		        	SlackCounts.add((long) counters.globalSlackCounts[i]);
 		        }
 		        
 		        mean_pc = mean(SlackCounts,counters.numDynamicInstances, SlackCounts.size());
@@ -1492,18 +1688,24 @@ public class Graph {
 }
 	
 	
-	static double mean (ArrayList<Integer> a,int d, int n)
+	static double mean (ArrayList<Long> a,int d, int n)
 	{
 		// Compute mean (average of elements)
-		int sum = 0;
+		long sum = 0;
 
 		for (int i = 0; i < n; i++)
-			sum += a.get(i)*i;
+			{ 
+			long n1 = (long)i;
+			long n2 = (long)a.get(i);
+			sum += 1L*n1*n2;
+			
+			//System.out.println(i+"\t"+a.get(i)+"\t"+a.get(i)*i+"\t"+sum);
+			}
 		double mean = (double)sum / (double)d;
 		return mean;
 	}
 
-	static double variance(ArrayList<Integer> a, int d, int n, double m)
+	static double variance(ArrayList<Long> a, int d, int n, double m)
 	{
 		//Compute sum squared differences with mean.
 		double mean = m;

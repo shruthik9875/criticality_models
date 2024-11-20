@@ -66,6 +66,7 @@ public class CacheConfig
 
 	public boolean isDirectory = false;
 	public boolean OracleExperiment =false;
+	public boolean AllHits = false;
 	public static enum WritePolicy{
 		WRITE_BACK, WRITE_THROUGH
 	}

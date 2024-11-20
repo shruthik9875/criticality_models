@@ -36,9 +36,11 @@ public class ReorderBufferEntry {
 	public boolean isMispredictedBranch;
 	public boolean isMispredictedPredicate;
 	public long operandAvailableTime=-1;
+	public long headPosition=-2;
 	
 	public int CPbit =0;
 	int pos;
+	
 	
 	OutOrderExecutionEngine execEngine;
 	
@@ -85,7 +87,20 @@ public class ReorderBufferEntry {
 			executionCompleteTime = GlobalClock.getCurrentTime();
 		
 		isExecuted = executed;
+		
 	}
+
+	
+	  public long getHeadPosition() 
+	  { 
+		  return headPosition; 
+		  }
+	  
+	  public void setHeadPosition(long headPosition) 
+	  { 
+		  this.headPosition =  headPosition;
+		  }
+	 
 	public long getOperandTime() 
 	{
         return operandAvailableTime;
@@ -93,6 +108,7 @@ public class ReorderBufferEntry {
 	public void setOperandTime(long opTime)
 	{
 		this.operandAvailableTime = opTime;
+		
 	}
 	public int getPhysicalDestinationRegister()
 	{
@@ -190,8 +206,9 @@ public class ReorderBufferEntry {
 		this.isOperand1Available = isOperand1Available;
 		if(isOperand1Available==true && isOperand2Available()==true && this.operandAvailableTime==-1)
 		{
-			this.setOperandTime(GlobalClock.getCurrentTime());
-		}
+			//this.setOperandTime(GlobalClock.getCurrentTime());
+			operandAvailableTime = GlobalClock.getCurrentTime();
+			}
 	}
 	
 	public boolean isOperand2Available() {
@@ -203,7 +220,8 @@ public class ReorderBufferEntry {
 		if(isOperand2Available()==true && isOperand1Available()==true && this.operandAvailableTime==-1)
 		{
 			this.setOperandTime(GlobalClock.getCurrentTime());
-		}
+			operandAvailableTime = GlobalClock.getCurrentTime();
+			}
 		
 	}
 	
@@ -213,6 +231,7 @@ public class ReorderBufferEntry {
 
 	public void setOperand11Available(boolean isOperand11Available) {
 		this.isOperand11Available = isOperand11Available;
+		
 	}
 
 	public boolean isOperand12Available() {
@@ -221,6 +240,7 @@ public class ReorderBufferEntry {
 
 	public void setOperand12Available(boolean isOperand12Available) {
 		this.isOperand12Available = isOperand12Available;
+		
 	}
 
 	public boolean isOperand21Available() {
@@ -229,6 +249,7 @@ public class ReorderBufferEntry {
 
 	public void setOperand21Available(boolean isOperand21Available) {
 		this.isOperand21Available = isOperand21Available;
+		
 	}
 
 	public boolean isOperand22Available() {
@@ -237,6 +258,7 @@ public class ReorderBufferEntry {
 
 	public void setOperand22Available(boolean isOperand22Available) {
 		this.isOperand22Available = isOperand22Available;
+		
 	}
 	
 	public int getThreadID() {
@@ -269,6 +291,7 @@ public class ReorderBufferEntry {
 	public void setCPbit(int CPbit) {
 		this.CPbit = CPbit;
 	}
+		
 	public String toString()
 	{
 		StringBuilder sb = new StringBuilder();
@@ -304,6 +327,7 @@ public class ReorderBufferEntry {
 		this.isMispredictedBranch = source.isMispredictedBranch;
 		this.receivedValueThroughLSQForward = source.receivedValueThroughLSQForward;
 		this.operandAvailableTime = source.operandAvailableTime;
+		this.headPosition = source.headPosition;
 	}
 
 }
