@@ -35,8 +35,9 @@ public class ReorderBufferEntry {
 	public long executionCompleteTime;
 	public boolean isMispredictedBranch;
 	public boolean isMispredictedPredicate;
-	public long operandAvailableTime=-1;
-	public long headPosition=-2;
+	public long operandAvailableTime;
+	public long headPosition;
+	public long tailPosition;
 	
 	public int CPbit =0;
 	int pos;
@@ -50,6 +51,9 @@ public class ReorderBufferEntry {
 		isValid = false;
 		
 		this.execEngine = execEngine;
+		operandAvailableTime=-1;
+		headPosition=-2;
+		tailPosition=-2;
 	}
 	
 			
@@ -90,25 +94,34 @@ public class ReorderBufferEntry {
 		
 	}
 
-	
-	  public long getHeadPosition() 
-	  { 
-		  return headPosition; 
-		  }
-	  
-	  public void setHeadPosition(long headPosition) 
-	  { 
-		  this.headPosition =  headPosition;
-		  }
-	 
+	public long getHeadPosition() 
+	{ 
+		return headPosition; 
+	}
+
+	public void setHeadPosition(long headPosition) 
+	{ 
+		this.headPosition =  headPosition;
+	}
+
+	public long getTailPosition() 
+	{ 
+		return tailPosition; 
+	}
+
+	public void setTailPosition(long tailPosition) 
+	{ 
+		this.tailPosition =  tailPosition;
+	}
+
 	public long getOperandTime() 
 	{
-        return operandAvailableTime;
-    	}
+		return operandAvailableTime;
+	}
+	
 	public void setOperandTime(long opTime)
 	{
 		this.operandAvailableTime = opTime;
-		
 	}
 	public int getPhysicalDestinationRegister()
 	{
@@ -328,6 +341,7 @@ public class ReorderBufferEntry {
 		this.receivedValueThroughLSQForward = source.receivedValueThroughLSQForward;
 		this.operandAvailableTime = source.operandAvailableTime;
 		this.headPosition = source.headPosition;
+		this.tailPosition = source.tailPosition;
 	}
 
 }

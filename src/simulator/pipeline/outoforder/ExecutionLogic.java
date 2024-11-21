@@ -89,6 +89,7 @@ public class ExecutionLogic extends SimulationElement {
 		//set execution complete
 		reorderBufferEntry.setExecuted(true);
 		reorderBufferEntry.setHeadPosition(headPosition);
+		reorderBufferEntry.setTailPosition(ROB.tail);
 		//System.out.println("@execu"+"\t"+reorderBufferEntry.getInstruction().getSerialNo()+"\t"+reorderBufferEntry.getInstruction().getOperationType()+"\t"+headPosition);
 		//wake up dependent instructions
 		if(reorderBufferEntry.getInstruction().getDestinationOperand() != null)

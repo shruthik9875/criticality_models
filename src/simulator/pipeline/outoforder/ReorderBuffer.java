@@ -63,6 +63,7 @@ public class ReorderBuffer extends SimulationElement{
 	long lastValidIPSeen;
 	
 	long headIndexAtExecutionTime =0;
+	long tailIndexAtExecutionTime =0;
 	float penalty =0;
 	long br_penalty=0;
 	long diff =0;
@@ -220,6 +221,9 @@ public class ReorderBuffer extends SimulationElement{
 		}
 		
 		boolean anyMispredictedBranch = false;
+		headIndexAtExecutionTime = -1;
+		tailIndexAtExecutionTime = -1;
+		CurrentBranchIndex = -1;
 		
 		for(int no_insts = 0; no_insts < retireWidth; no_insts++)
 		{
@@ -306,6 +310,7 @@ public class ReorderBuffer extends SimulationElement{
 						
 						CurrentBranchIndex = head;
 						headIndexAtExecutionTime = first.getHeadPosition();
+						tailIndexAtExecutionTime = first.getTailPosition();
 						//System.out.println("inside commits"+"\t"+first.getInstruction().getSerialNo()+"\t"+first.getInstruction().getOperationType()+"\t"+CurrentBranchIndex+"\t"+headIndexAtExecutionTime);
 						//System.out.println(CurrentBranchIndex+"\t"+headIndexAtExecutionTime);
 						
@@ -359,6 +364,9 @@ public class ReorderBuffer extends SimulationElement{
 						targetMispredCount++;
 						first.isMispredictedBranch = true;
 						
+						CurrentBranchIndex = head;
+						headIndexAtExecutionTime = first.getHeadPosition();
+						tailIndexAtExecutionTime = first.getTailPosition();
 					}
 					
 					this.execEngine.getBTB().BTBTrain(lastValidIPSeen, actualTarget);
@@ -596,9 +604,8 @@ public class ReorderBuffer extends SimulationElement{
 		}
 		
 		if(anyMispredictedBranch)
-		{
-			
-			handleBranchMisprediction(CurrentBranchIndex, headIndexAtExecutionTime);
+		{			
+			handleBranchMisprediction();
 		}
 	}
 	
@@ -611,6 +618,7 @@ public class ReorderBuffer extends SimulationElement{
 		ROB[head].issueTime = -1;
 		ROB[head].operandAvailableTime = -1;
 		ROB[head].headPosition = -2;
+		ROB[head].tailPosition = -2;
 		if(head == tail)
 		{
 			head = -1;
@@ -623,31 +631,31 @@ public class ReorderBuffer extends SimulationElement{
 		incrementNumAccesses(1);
 	}
 	
-	void handleBranchMisprediction(long CurrentBranchPosition, long headIndexAtExecutionTime)
+	void handleBranchMisprediction()
 	{
-		float temp;
-		if(headIndexAtExecutionTime>CurrentBranchPosition) 
-		{
-			diff = MaxROBSize - (Math.abs(CurrentBranchPosition - headIndexAtExecutionTime));
-		}
-		else
-		{
-		diff = Math.abs(CurrentBranchPosition - headIndexAtExecutionTime);
-		}
-		//System.out.println("@handle branch mispred"+"\t"+headIndexAtExecutionTime +"\t"+CurrentBranchPosition + "\t"+ diff);
-		//System.out.println(headIndexAtExecutionTime +"\t"+CurrentBranchPosition + "\t"+ diff);
-		if(diff!=0) 
-		{
-			temp = ((float)(MaxROBSize - diff) / (float) ((float)MaxROBSize/2.0));
-		penalty =  temp*core.getBranchMispredictionPenalty();
-		br_penalty = Math.round(penalty);
-	//	System.out.println("branch mis pred"+"\t"+br_penalty+"\t"+temp+"\t"+temp*core.getBranchMispredictionPenalty());
-		}
-		else
-		{
-			br_penalty = core.getBranchMispredictionPenalty();
-			//System.out.println("not branch mis pred"+"\t"+br_penalty);
-		}
+//		float temp;
+//		if(headIndexAtExecutionTime>CurrentBranchPosition) 
+//		{
+//			diff = MaxROBSize - (Math.abs(CurrentBranchPosition - headIndexAtExecutionTime));
+//		}
+//		else
+//		{
+//		diff = Math.abs(CurrentBranchPosition - headIndexAtExecutionTime);
+//		}
+//		//System.out.println("@handle branch mispred"+"\t"+headIndexAtExecutionTime +"\t"+CurrentBranchPosition + "\t"+ diff);
+//		//System.out.println(headIndexAtExecutionTime +"\t"+CurrentBranchPosition + "\t"+ diff);
+//		if(diff!=0) 
+//		{
+//			temp = ((float)(MaxROBSize - diff) / (float) ((float)MaxROBSize/2.0));
+//		penalty =  temp*core.getBranchMispredictionPenalty();
+//		br_penalty = Math.round(penalty);
+//	//	System.out.println("branch mis pred"+"\t"+br_penalty+"\t"+temp+"\t"+temp*core.getBranchMispredictionPenalty());
+//		}
+//		else
+//		{
+//			br_penalty = core.getBranchMispredictionPenalty();
+//			//System.out.println("not branch mis pred"+"\t"+br_penalty);
+//		}
 		
 		if(SimulationConfig.debugMode)
 		{
@@ -662,6 +670,10 @@ public class ReorderBuffer extends SimulationElement{
 		
 		//impose branch mis-prediction penalty
 		execEngine.setToStall5(true);
+
+		diff = tailIndexAtExecutionTime - CurrentBranchIndex;
+		diff = (diff < 0) ? (diff + MaxROBSize) : diff;
+		br_penalty = Math.round(((float)diff) / ((float)MaxROBSize / 2.0) * core.getBranchMispredictionPenalty());
 		
 		//set-up event that signals end of misprediction penalty period
 		core.getEventQueue().addEvent(

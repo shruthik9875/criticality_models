@@ -227,15 +227,16 @@ public class Port
 				
 				
 			}
-			
-			  if(event.requestType == RequestType.Mem_Response) {
-			  event.addEventTime(portBusyUntil[availablePortID] - occupancy); } 
-			  else 
-				  { event.addEventTime(portBusyUntil[availablePortID] -
-			  occupancy + latencyOfConnectedElement); }
-			 
+
+			if(event.requestType == RequestType.Mem_Response) {
+				event.addEventTime(portBusyUntil[availablePortID] - occupancy);
+			} 
+			else {
+				event.addEventTime(portBusyUntil[availablePortID] -	occupancy + latencyOfConnectedElement);
+			}
+
 			//event.addEventTime(portBusyUntil[availablePortID] - occupancy + latencyOfConnectedElement);
-					
+
 			// add event in the eventQueue
 			event.getEventQ().addEvent(event);
 		}
