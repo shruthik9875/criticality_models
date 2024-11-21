@@ -716,17 +716,20 @@ public class Statistics {
 		outputFileWriter.write("\n");
 		outputFileWriter.write("AdditionalStatsForCache");
 		outputFileWriter.write("\n");
-		outputFileWriter.write("\n"+  "read requests received =\t" + c.noOfReadRequests);
-		outputFileWriter.write("\n"+  "read hits =\t" + c.noOfReadHits);
+		outputFileWriter.write("\n"+  "read requests received\t=\t" + c.noOfReadRequests);
+		outputFileWriter.write("\n"+  "write requests received\t=\t" + c.noOfWriteRequests);
+		outputFileWriter.write("\n"+  "read hits (including converts to forced misses)\t=\t" + c.noOfReadHitsIncludingConvertsToMisses);
+		outputFileWriter.write("\n"+  "read hits\t=\t" + c.noOfReadHits);
+		outputFileWriter.write("\n"+  "write hits\t=\t" + c.noOfWriteHits);
 		// outputFileWriter.write("\nL1 hits forced to miss
 		// =\t"+(c.NCL1HitsConvertedToMisses + c.NCL1HitsConvertedToHalfMisses));
-		outputFileWriter.write("\n"+ " hits forced to go to next cache level =\t" + (c.NCHitsConvertedToMisses));
+		outputFileWriter.write("\n"+ "hits forced to go to next cache level =\t" + (c.NCHitsConvertedToMisses));
 		// outputFileWriter.write("\nL1 hits forced to wait for ongoing NC access to
 		// complete =\t"+(c.NCL1HitsConvertedToHalfMisses));
-		outputFileWriter.write("\n fraction of  reads converted =\t"
+		outputFileWriter.write("\nfraction of  reads converted =\t"
 				+ ((double) c.NCHitsConvertedToMisses) / c.noOfReadRequests);
-		outputFileWriter.write("\n fraction of read hits converted =\t"
-				+ (double) c.NCHitsConvertedToMisses / (double) c.noOfReadHits);
+		outputFileWriter.write("\nfraction of read hits converted =\t"
+				+ (double) c.NCHitsConvertedToMisses / (double) c.noOfReadHitsIncludingConvertsToMisses);
 		outputFileWriter.write("\nCritical read half misses=\t" + c.CriticalHalfMisses);
 		outputFileWriter.write("\nNonCritical read half misses=\t" + c.NonCriticalHalfMisses);
 		outputFileWriter.write("\nFIFO oldest load or load at LSQ head count=\t" + c.fifoLoadCount);

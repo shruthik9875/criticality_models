@@ -121,7 +121,10 @@ public class Cache extends SimulationElement {
 	public long CriticalHalfMisses;
 	public long fifoLoadCount;	
 	public long noOfReadRequests;
+	public long noOfWriteRequests;
 	public long noOfReadHits;
+	public long noOfReadHitsIncludingConvertsToMisses;
+	public long noOfWriteHits;
 	public long readHalfMisses;
 	public long writeHalfMisses;
 	
@@ -243,7 +246,10 @@ public class Cache extends SimulationElement {
 		this.evictions = 0;
 		this.NCHitsConvertedToMisses = 0;
 		this.noOfReadHits = 0;
+		this.noOfReadHitsIncludingConvertsToMisses = 0;
+		this.noOfWriteHits = 0;
 		this.noOfReadRequests = 0;
+		this.noOfWriteRequests = 0;
 		this.readHalfMisses =0;
 		this.writeHalfMisses = 0;
 		// make the cache
@@ -291,20 +297,22 @@ public class Cache extends SimulationElement {
 		
 		AddressCarryingEvent event = (AddressCarryingEvent) e;
 		printCacheDebugMessage(event);
+		
 		long addr = ((AddressCarryingEvent) event).getAddress();
 		RequestType requestType = event.getRequestType();
-		long slNum = 0;
 		LSQEntry eventEntry = event.getEntry();
-		
+		long slNum = 0;		
 		if(eventEntry!=null)
-		{slNum = eventEntry.getserialNum();}
+			slNum = eventEntry.getserialNum();
 		else
-		{slNum = 0;}	
+			slNum = 0;
 		long cacheAdd= getLineAddress(addr);
+		
 		noOfAccesses++;
 		
 		if (requestType == RequestType.Cache_Write) {
 			numberOfOutstandingWrites--;
+			noOfWriteRequests++;
 		}
 		
 		if(requestType == RequestType.Cache_Read) {
@@ -313,36 +321,32 @@ public class Cache extends SimulationElement {
 		
 		if(mshr.isAddrInMSHR(addr) && 
 			(requestType==RequestType.Cache_Read || requestType==RequestType.Cache_Write || requestType==RequestType.EvictCacheLine)) 
-		{
-			
+		{			
 			if(requestType==RequestType.Cache_Read || requestType==RequestType.Cache_Write)
 			{
 				noOfRequests++;
-				if(requestType==RequestType.Cache_Read &&  this.OracleExperiment && event.getEntry()!=null) {
-					processAddrInMSHR_OracleExperiment(addr, requestType, event);
-					if(ArchitecturalComponent.getCore(0).getCoreConfig().LogMemorySystemFunctioning==true)
-					{
-						String msg = "half miss@"+","+slNum+","+String.format("0x%016X",addr) + "," + (String.format("0x%016X",cacheAdd)) + "," + this.cacheName+","+"time-"+GlobalClock.getCurrentTime()+"\n";
-						ReorderBuffer.writelog(msg);
-					}
+				halfmisses++;
+				if(requestType==RequestType.Cache_Read)
+				{
 					readHalfMisses++;
-					return;
 				}
-				else {
-					halfmisses++;
-					if(requestType==RequestType.Cache_Read)
-					{
-						readHalfMisses++;
-					}
-					if(requestType==RequestType.Cache_Write)
-					{
-						writeHalfMisses++;
-					}
-					if(ArchitecturalComponent.getCore(0).getCoreConfig().LogMemorySystemFunctioning==true)
-					{
-						String msg = "half miss@"+","+slNum+","+String.format("0x%016X",addr) + "," + (String.format("0x%016X",cacheAdd)) + "," + this.cacheName+","+"time-"+GlobalClock.getCurrentTime()+"\n";
-						ReorderBuffer.writelog(msg);
-					}
+				if(requestType==RequestType.Cache_Write)
+				{
+					writeHalfMisses++;
+				}
+				if(ArchitecturalComponent.getCore(0).getCoreConfig().LogMemorySystemFunctioning==true)
+				{
+					String msg = "half miss@"+","+slNum+","+String.format("0x%016X",addr) + "," + (String.format("0x%016X",cacheAdd)) + "," + this.cacheName+","+"time-"+GlobalClock.getCurrentTime()+"\n";
+					ReorderBuffer.writelog(msg);
+				}
+				
+				if(requestType == RequestType.Cache_Read && this.OracleExperiment && event.getEntry()!=null)
+				{
+					boolean isPredictedCritical = LoadCriticalityCheck(addr, requestType, event);
+					if(isPredictedCritical==false)
+						NonCriticalHalfMisses++;
+					else
+						CriticalHalfMisses++;
 				}
 			}
 			mshr.addToMSHR(event);
@@ -350,20 +354,7 @@ public class Cache extends SimulationElement {
 		}
 
 		switch (event.getRequestType()) {
-			case Cache_Read:{
-				noOfRequests++;
-			
-				if(this.OracleExperiment && event.getEntry()!=null)
-				{
-					handleAccessOracleExperiment(addr, requestType, event);
-					break;
-				}
-				else
-				{
-					handleAccess(addr, requestType, event);
-					break;
-				}
-			}
+			case Cache_Read:
 			case Cache_Write: {
 				noOfRequests++;
 				handleAccess(addr, requestType, event);
@@ -468,19 +459,14 @@ public class Cache extends SimulationElement {
 		} else {
 			sendRequestToNextLevelOracle(addr, RequestType.Cache_Read, event);
 		}
-		//mshr.addToMSHR(event);
-		
-		/*if(this.myprefetcher != null)
-		{
-			this.myprefetcher.handleMissAtAddress(addr);
-		}*/
 	}
+	
 	public boolean LoadCriticalityCheck(long addr, RequestType requestType,AddressCarryingEvent event)
 	{
 		LSQEntry eventEntry = new LSQEntry(LSQEntryType.LOAD, null);
 		
 		OutOrderExecutionEngine containingExecEngine =	(OutOrderExecutionEngine)ArchitecturalComponent.getCore(0).getExecEngine();
-		boolean whetherPredictedCritical=false;
+		boolean whetherPredictedCritical=true;
 		if (config.CoreConfig.graphModel==GraphModel.Fields ||
 				config.CoreConfig.graphModel==GraphModel.DDG_NP||config.CoreConfig.graphModel==GraphModel.DDG_PBP ||config.CoreConfig.graphModel==GraphModel.DDG_RBP||
 				config.CoreConfig.graphModel==GraphModel.DDG_MemModel_NP ||config.CoreConfig.graphModel==GraphModel.DDG_MemModel_PBP || config.CoreConfig.graphModel==GraphModel.DDG_MemModel_RBP ||
@@ -620,154 +606,6 @@ public class Cache extends SimulationElement {
 		return whetherPredictedCritical;
 		
 	}
-	public void handleAccessOracleExperiment(long addr, RequestType requestType,
-			AddressCarryingEvent event) {
-		
-		if(toCountCompulsoryMisses
-				&& addressesAccessedSoFar.contains(getLineAddress(addr)) == false)
-		{
-			numberOfCompulsoryMisses++;
-			addressesAccessedSoFar.add(getLineAddress(addr));
-		}
-		LSQEntry eventEntry = event.getEntry();
-		long slNum = eventEntry.getserialNum();
-		
-		CacheLine cl = this.accessAndMark(addr);
-
-		//long curr_PC = event.getPC();
-		//OutOrderExecutionEngine containingExecEngine =	(OutOrderExecutionEngine)this.containingMemSys.getCore().getExecEngine();
-		//boolean isPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
-
-
-		boolean isPredictedCritical=LoadCriticalityCheck( addr,  requestType, event);
-		long cacheAdd= getLineAddress(addr);
-		if(!(this.isIcache()) && requestType == RequestType.Cache_Read )
-		{	
-			if(cl!=null)
-			{ 
-				
-				if(ArchitecturalComponent.getCore(0).getCoreConfig().LogMemorySystemFunctioning==true)
-				{
-					String msg = "hit@"+","+slNum+","+String.format("0x%016X",addr) + "," + (String.format("0x%016X",cacheAdd)) + "," + this.cacheName+","+"time-"+GlobalClock.getCurrentTime()+","+isPredictedCritical+"\n";
-					ReorderBuffer.writelog(msg);
-				}
-			}
-		}
-		if(cl!=null) 
-		{
-			if (requestType == RequestType.Cache_Read) 
-			{
-				noOfReadHits++;
-				//System.out.println("@oracle handle access"+"\t"+noOfReadHits+"\t"+this.cacheName);
-				
-			}
-			//code for 1b case\ base
-			
-			
-			
-			
-			
-			  if(isPredictedCritical) { hits++; cacheHit(addr, requestType, cl, event); }
-			  else { NCHitsConvertedToMisses++;
-			  SendNCHitToNextLevel(addr,requestType,event); }
-			 
-			 
-			 
-			 
-			 
-			 
-			//code for 1a case
-			
-			
-			
-			/*
-			 * if(!this.isIcache()&& this.AllHits==false) { if(isPredictedCritical) {
-			 * hits++; cacheHit(addr, requestType, cl, event); } else {
-			 * NCHitsConvertedToMisses++; SendNCHitToNextLevel(addr,requestType,event); } }
-			 * else {
-			 * 
-			 * NCHitsConvertedToMisses++; SendNCHitToNextLevel(addr,requestType,event); }
-			 */
-			 
-			 
-			 
-			 	
-			 
-		}
-		else {
-			misses++;
-			if(ArchitecturalComponent.getCore(0).getCoreConfig().LogMemorySystemFunctioning==true)
-			{
-				String msg = "miss@"+","+slNum+","+String.format("0x%016X",addr) + "," + (String.format("0x%016X",cacheAdd)) + "," + this.cacheName+","+"time-"+GlobalClock.getCurrentTime()+"\n";
-				ReorderBuffer.writelog(msg);
-			}
-			if(this.isL1cache() && config.CoreConfig.graphModel==GraphModel.Srikanth_3Criteria)
-			{
-				RenameLogic.updateLoadMiss(slNum,true);
-			}
-			if (this.mycoherence != null) {
-				if (requestType == RequestType.Cache_Write) {
-					mycoherence.writeMiss(addr, this);
-				} else if (requestType == RequestType.Cache_Read) {
-					mycoherence.readMiss(addr, this);
-				}
-			} else {
-				sendRequestToNextLevel(event, addr, RequestType.Cache_Read, eventEntry);
-			}
-			
-			mshr.addToMSHR(event);
-			
-			if(this.myprefetcher != null)
-			{
-				this.myprefetcher.handleMissAtAddress(addr);
-			}
-			
-		}
-	}
-			
-	public void processAddrInMSHR_OracleExperiment(long addr, RequestType requestType,
-			AddressCarryingEvent event) {
-	
-		/*if(toCountCompulsoryMisses
-				&& addressesAccessedSoFar.contains(getLineAddress(addr)) == false)
-		{
-			numberOfCompulsoryMisses++;
-			addressesAccessedSoFar.add(getLineAddress(addr));
-		}*/
-
-		//CacheLine cl = this.accessAndMark(addr);
-
-		//long curr_PC = event.getPC();
-		//OutOrderExecutionEngine containingExecEngine =	(OutOrderExecutionEngine)this.containingMemSys.getCore().getExecEngine();
-		//boolean isPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
-		boolean isPredictedCritical=LoadCriticalityCheck( addr,  requestType, event);
-		
-		if(isPredictedCritical==false)
-		{
-			NonCriticalHalfMisses++;
-				
-		}
-		else
-		{
-			CriticalHalfMisses++;
-		}
-		
-		mshr.addToMSHR(event);
-		/*if(cl!=null) {
-			if(isPredictedCritical) {
-				hits++;
-				cacheHit(addr, requestType, cl, event);	
-			}
-			else {
-				NCL1HitsConvertedToHalfMisses++;
-				mshr.addToMSHR(event);
-			}
-		}
-		else {
-			halfmisses++;
-			mshr.addToMSHR(event);
-		}*/
-	}
 
 	public void handleAccess(long addr, RequestType requestType,
 			AddressCarryingEvent event) {
@@ -782,9 +620,14 @@ public class Cache extends SimulationElement {
 			numberOfCompulsoryMisses++;
 			addressesAccessedSoFar.add(getLineAddress(addr));
 		}
+		
 		long cacheAdd= getLineAddress(addr);
 		LSQEntry eventEntry = event.getEntry();
 		long sNum = event.getsNum();
+		long slNum = 0;
+		if(eventEntry != null)
+			eventEntry.getserialNum();
+		
 		CacheLine cl = this.accessAndMark(addr);
 		if(!(this.isIcache()) && requestType == RequestType.Cache_Read )
 		{	
@@ -798,59 +641,48 @@ public class Cache extends SimulationElement {
 				}
 			}
 		}
-	//	code for 1b case - read hits  dont get mshr entry & response differs. applicable before port code change
-	
-	/*
-	 * if (cl != null && this.isL1cache()==true && requestType ==
-	 * RequestType.Cache_Read) {
-	 * 
-	 * noOfReadHits++; if (this.mycoherence != null) { if (requestType ==
-	 * RequestType.Cache_Write) { mycoherence.writeMiss(addr, this); } else if
-	 * (requestType == RequestType.Cache_Read) { mycoherence.readMiss(addr, this); }
-	 * } else { SendNCHitToNextLevel(addr,requestType,event);
-	 * 
-	 * } }
-	 */
-	  
 		
+		boolean isPredictedCritical=LoadCriticalityCheck(addr, requestType, event);
+		if(!(this.isIcache()) && requestType == RequestType.Cache_Read )
+		{	
+			if(cl!=null)
+			{ 
+				
+				if(ArchitecturalComponent.getCore(0).getCoreConfig().LogMemorySystemFunctioning==true)
+				{
+					String msg = "hit@"+","+slNum+","+String.format("0x%016X",addr) + "," + (String.format("0x%016X",cacheAdd)) + "," + this.cacheName+","+"time-"+GlobalClock.getCurrentTime()+","+isPredictedCritical+"\n";
+					ReorderBuffer.writelog(msg);
+				}
+			}
+		}
 		
-		
-		//code for 1b case - read hits  get mshr entry
-		
-		/*
-		 * if (cl != null && this.isL1cache()==true && requestType ==
-		 * RequestType.Cache_Read) {
-		 * 
-		 * noOfReadHits++; }
-		 * 
-		 * if (cl != null && this.isL1cache()==false && requestType ==
-		 * RequestType.Cache_Read) {
-		 * 
-		 * if (requestType == RequestType.Cache_Read) { noOfReadHits++; }
-		 * 
-		 * hits++; cacheHit(addr, requestType, cl, event);
-		 * 
-		 * } else if (cl != null && requestType == RequestType.Cache_Write) { hits++;
-		 * cacheHit(addr, requestType, cl, event); }
-		 */
-		 
-		 
-		 
-		//code for 1a case\ base
-		 if (cl != null) {
-		  
-		  if (requestType == RequestType.Cache_Read) { noOfReadHits++; }
-		  
-		  hits++; cacheHit(addr, requestType, cl, event); }
-		 
-		 
-		 
-		 
-		 
-		else 
-		
+		if(cl!=null)
 		{
+			if (requestType == RequestType.Cache_Read)
+			{
+				noOfReadHitsIncludingConvertsToMisses++;
+				//System.out.println("@oracle handle access"+"\t"+noOfReadHits+"\t"+this.cacheName);
+			}
 			
+			if(this.OracleExperiment == true
+					&& requestType == RequestType.Cache_Read
+					&& (this.AllHits == true || isPredictedCritical == false))
+			{
+				NCHitsConvertedToMisses++;
+				SendNCHitToNextLevel(addr,requestType,event);
+			}
+			else
+			{
+				hits++;
+				cacheHit(addr, requestType, cl, event);
+				if(requestType == RequestType.Cache_Read)
+					noOfReadHits++;
+				else if(requestType == RequestType.Cache_Write)
+					noOfWriteHits++;
+			}
+		}
+		else
+		{
 			misses++;
 			if(ArchitecturalComponent.getCore(0).getCoreConfig().LogMemorySystemFunctioning==true)
 			{
@@ -873,7 +705,6 @@ public class Cache extends SimulationElement {
 			{
 				this.myprefetcher.handleMissAtAddress(addr);
 			}
-		
 		}
 	}
 
