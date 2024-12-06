@@ -11,7 +11,7 @@ import java.util.Map.Entry;
 
 
 import config.SimulationConfig;
-
+import config.SystemConfig;
 import generic.Core;
 import generic.Instruction;
 import generic.OperationType;
@@ -162,6 +162,15 @@ public class Graph {
 				System.err.println("criticality bit vector dump: file write error");
 			}				
 		}
+		
+		//Apportioning strategy: OracleExperiment
+		concernedCacheLatency = -1;
+		if(containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == 1)
+			concernedCacheLatency = (int)(containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getLatency()/containingCore.getStepSize());
+		if(containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == 2)
+			concernedCacheLatency = (int)(containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getNextLevelCache(0).getLatency()/containingCore.getStepSize());
+		if(containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == 3)
+			concernedCacheLatency = SystemConfig.mainMemoryLatency;
 	}
 	
 	public void slideWindow()
@@ -197,6 +206,9 @@ public class Graph {
 			nodes[i].localSlack = -1;
 			nodes[i].globalSlack = -1;
 			nodes[i].apportionedSlack = -1;
+			nodes[i].sumAncestorsDescendants = Integer.MAX_VALUE;
+			nodes[i].delayImpact = Float.MAX_VALUE;
+			nodes[i].delayInduced = false;
 		}
 	}
 	
@@ -1312,6 +1324,7 @@ public class Graph {
 		}
 	}
 	
+	int concernedCacheLatency;
 	void computeApportionedSlack()
 	{
 		//looking at memory oriented optimizations
@@ -1390,7 +1403,64 @@ public class Graph {
 			break;
 		}
 		
-		case Adaptive: /*TODO*/return;
+		case Adaptive: /*TODO*/break;
+		
+		case OracleExperiment:
+		{
+			int startIndex = 0, increment = 1;
+			if(graphModel == GraphModel.Fields)
+			{
+				startIndex = 1;
+				increment = 3;
+			}
+			
+			for(int i = startIndex; i < windowSize; i = i + increment)
+			{
+				//all loads that hit at the specific cache level and have enough slack to be forced to be a miss are candidates
+				if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load
+						&& nodes[i].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
+						&& nodes[i].globalSlack >= concernedCacheLatency)
+				{
+					nodes[i].sumAncestorsDescendants = numLoadsInMaxLoadOutgoingPath(i) + numLoadsInMaxLoadIncomingPath(i);
+					nodes[i].apportionedSlack = nodes[i].globalSlack;
+					nodes[i].delayImpact = ((float)(nodes[i].sumAncestorsDescendants)/nodes[i].apportionedSlack);
+					nodes[i].delayInduced = false;
+				}
+				else
+				{
+					nodes[i].apportionedSlack = 0;
+				}
+			}
+			
+			while(true)
+			{
+				//find load whose delay will cause the least impact
+				int indexOfNodeToDelay = -1;
+				for(int i = startIndex; i < windowSize; i = i + increment)
+				{
+					if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load
+							&& nodes[i].delayInduced == false
+							&& nodes[i].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
+							&& nodes[i].apportionedSlack >= concernedCacheLatency)
+					{
+						if(indexOfNodeToDelay == -1 || nodes[i].delayImpact < nodes[indexOfNodeToDelay].delayImpact)
+							indexOfNodeToDelay = i;
+					}
+				}
+				
+				if(indexOfNodeToDelay == -1)
+					break;
+				
+				//induce a delay in chosen load
+				nodes[indexOfNodeToDelay].delayInduced = true;
+				nodes[indexOfNodeToDelay].apportionedSlack = concernedCacheLatency + 1;
+				//reduce the apportioned slack in this load's ancestors and descendants
+				reduceApportionedSlackAmongAncestors(indexOfNodeToDelay);
+				reduceApportionedSlackAmongDescendants(indexOfNodeToDelay);
+			}
+			
+			break;
+		}
 		}
 	}
 	
@@ -1414,7 +1484,10 @@ public class Graph {
 			}
 		}
 		
-		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load)
+		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load
+				&& (containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == -1
+					|| (nodes[nodeIndex].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
+							&& nodes[nodeIndex].globalSlack >= concernedCacheLatency)))
 		{
 			numLoads += 1;
 		}
@@ -1442,12 +1515,69 @@ public class Graph {
 			}
 		}
 		
-		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load)
+		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load
+				&& (containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == -1
+					|| (nodes[nodeIndex].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
+						&& nodes[nodeIndex].globalSlack >= concernedCacheLatency)))
 		{
 			numLoads += 1;
 		}
 		
 		return numLoads;
+	}
+	
+	void reduceApportionedSlackAmongDescendants(int nodeIndex)
+	{
+		int numLoads = 0;
+		
+		int increment = 1;
+		if(graphModel == GraphModel.Fields)
+		{
+			increment = 3;
+		}
+		
+		for(int i = nodeIndex; i < windowSize; i = i + increment)
+		{	
+			if(edges[nodeIndex][i] > -1)
+			{
+				reduceApportionedSlackAmongDescendants(i);
+			}
+		}
+		
+		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load
+				&& nodes[nodeIndex].delayInduced == false
+				&& nodes[nodeIndex].apportionedSlack > 0)
+		{
+			nodes[nodeIndex].apportionedSlack = ((nodes[nodeIndex].apportionedSlack > concernedCacheLatency) ? (nodes[nodeIndex].apportionedSlack - concernedCacheLatency) : (0));
+			nodes[nodeIndex].delayImpact = ((float)(nodes[nodeIndex].sumAncestorsDescendants)/nodes[nodeIndex].apportionedSlack);
+		}
+	}
+	
+	void reduceApportionedSlackAmongAncestors(int nodeIndex)
+	{
+		int numLoads = 0;
+		
+		int increment = 1;
+		if(graphModel == GraphModel.Fields)
+		{
+			increment = 3;
+		}
+		
+		for(int i = nodeIndex; i < windowSize; i = i + increment)
+		{	
+			if(edges[i][nodeIndex] > -1)
+			{
+				reduceApportionedSlackAmongAncestors(i);
+			}
+		}
+		
+		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load
+				&& nodes[nodeIndex].delayInduced == false
+				&& nodes[nodeIndex].apportionedSlack > 0)
+		{
+			nodes[nodeIndex].apportionedSlack = ((nodes[nodeIndex].apportionedSlack > concernedCacheLatency) ? (nodes[nodeIndex].apportionedSlack - concernedCacheLatency) : (0));
+			nodes[nodeIndex].delayImpact = ((float)(nodes[nodeIndex].sumAncestorsDescendants)/nodes[nodeIndex].apportionedSlack);
+		}
 	}
 	
 	int slackApportionedInMaxSlackApportionedIncomingPath(int nodeIndex)
@@ -1737,6 +1867,10 @@ class Node {
 	int globalSlack;
 	int apportionedSlack;
 	
+	int sumAncestorsDescendants;
+	float delayImpact;
+	boolean delayInduced;
+	
 	Node() {
 		robEntry = new ReorderBufferEntry(0, null);
 		robEntry.setInstruction(new Instruction());
@@ -1747,6 +1881,9 @@ class Node {
 		localSlack = -1;
 		globalSlack = -1;
 		apportionedSlack = -1;
+		sumAncestorsDescendants = Integer.MAX_VALUE;
+		delayImpact = Float.MAX_VALUE;
+		delayInduced = false;
 	}
 }
 

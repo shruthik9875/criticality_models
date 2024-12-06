@@ -640,6 +640,13 @@ public class Cache extends SimulationElement {
 					String msg = "hit@"+","+sNum+","+String.format("0x%016X",addr) + "," + (String.format("0x%016X",cacheAdd)) + "," + this.cacheName+","+"time-"+GlobalClock.getCurrentTime()+"\n";
 					ReorderBuffer.writelog(msg);
 				}
+				
+				if(this.isL1cache())
+					eventEntry.getRobEntry().cacheLevelAtWhichLoadHit = 1;
+				else if(this == ArchitecturalComponent.getCore(0).getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0))
+					eventEntry.getRobEntry().cacheLevelAtWhichLoadHit = 2;
+				else if(this == ArchitecturalComponent.getCore(0).getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getNextLevelCache(0))
+					eventEntry.getRobEntry().cacheLevelAtWhichLoadHit = 3;
 			}
 		}
 		

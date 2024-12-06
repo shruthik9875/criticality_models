@@ -158,7 +158,8 @@ public class CriticalitySubsystem {
 			if(graph.nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load)
 			{
 				long PC = graph.nodes[i].robEntry.getInstruction().getCISCProgramCounter();
-				if(isCritical(graph.nodes[i].globalSlack))
+				if((containingCore.getCoreConfig().apportioningStrategy == ApportioningStrategy.None && isCritical(graph.nodes[i].globalSlack))
+						|| (containingCore.getCoreConfig().apportioningStrategy == ApportioningStrategy.OracleExperiment && graph.nodes[i].delayInduced == false))
 				{
 					criticalityPredictorTable.train(PC, true);
 				}
@@ -241,9 +242,9 @@ public class CriticalitySubsystem {
 		return 0;
 	}
 	
-	public boolean isCritical(int globalSlack)
+	public boolean isCritical(int slack)
 	{
-		return (globalSlack <= containingCore.getCoreConfig().slackThresholdForCriticality);
+		return (slack <= containingCore.getCoreConfig().slackThresholdForCriticality);
 	}
 
 }

@@ -30,6 +30,7 @@ public class ReorderBufferEntry {
 	private IWEntry associatedIWEntry;
 	private LSQEntry lsqEntry = null;
 	public boolean receivedValueThroughLSQForward;
+	public int cacheLevelAtWhichLoadHit;
 	
 	public long issueTime;
 	public long issueToL1Time;
@@ -350,6 +351,7 @@ public class ReorderBufferEntry {
 		this.executionCompleteTime = source.executionCompleteTime;
 		this.isMispredictedBranch = source.isMispredictedBranch;
 		this.receivedValueThroughLSQForward = source.receivedValueThroughLSQForward;
+		this.cacheLevelAtWhichLoadHit = source.cacheLevelAtWhichLoadHit;
 		this.operandAvailableTime = source.operandAvailableTime;
 		this.headPosition = source.headPosition;
 		this.tailPosition = source.tailPosition;

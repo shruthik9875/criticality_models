@@ -178,6 +178,8 @@ public class ReorderBuffer extends SimulationElement{
 			newReorderBufferEntry.setWriteBackDone1(false);
 			newReorderBufferEntry.setWriteBackDone2(false);
 			newReorderBufferEntry.setAssociatedIWEntry(null);
+			newReorderBufferEntry.receivedValueThroughLSQForward = false;
+			newReorderBufferEntry.cacheLevelAtWhichLoadHit = -1;
 			
 			newReorderBufferEntry.setValid(true);
 			

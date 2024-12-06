@@ -978,6 +978,11 @@ public class XMLParser
 				{
 					core.apportioningStrategy = ApportioningStrategy.Adaptive;
 				}
+				else if(apportionString.equalsIgnoreCase("OracleExperiment"))
+				{
+					core.apportioningStrategy = ApportioningStrategy.OracleExperiment;
+				}
+				core.cacheLevelAtWhichOracleExperimentIsDone = 1; //TODO read from config file
 				String counterString = getImmediateString("CounterModel", criticalityElmnt);
 				if(counterString.equalsIgnoreCase("Fields"))
 				{
