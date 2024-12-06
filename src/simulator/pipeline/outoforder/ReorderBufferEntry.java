@@ -32,6 +32,7 @@ public class ReorderBufferEntry {
 	public boolean receivedValueThroughLSQForward;
 	
 	public long issueTime;
+	public long issueToL1Time;
 	public long executionCompleteTime;
 	public boolean isMispredictedBranch;
 	public boolean isMispredictedPredicate;
@@ -54,6 +55,8 @@ public class ReorderBufferEntry {
 		operandAvailableTime=-1;
 		headPosition=-2;
 		tailPosition=-2;
+		
+		issueToL1Time = -1;
 	}
 	
 			
@@ -79,7 +82,15 @@ public class ReorderBufferEntry {
 		
 		isIssued = issued;		
 	}
-	
+
+	public long getIssueToL1Time() {
+		return issueToL1Time;
+	}
+
+	public void setIssueToL1Time(long issueToL1Time) {
+		this.issueToL1Time = issueToL1Time;
+	}
+
 	public boolean getExecuted()
 	{
 		return isExecuted;

@@ -136,13 +136,20 @@ public class Port
 		
 		if(this.portType == PortType.Unlimited)
 		{
-			if(portRequestType == PortRequestType.Read)
+			if(event.requestType != RequestType.Mem_Response)
 			{
-				event.addEventTime(GlobalClock.getCurrentTime() + readLatencyOfConnectedElement);
+				if(portRequestType == PortRequestType.Read)
+				{
+					event.addEventTime(GlobalClock.getCurrentTime() + readLatencyOfConnectedElement);
+				}
+				else
+				{
+					event.addEventTime(GlobalClock.getCurrentTime() + writeLatencyOfConnectedElement);
+				}
 			}
 			else
 			{
-				event.addEventTime(GlobalClock.getCurrentTime() + writeLatencyOfConnectedElement);
+				event.addEventTime(GlobalClock.getCurrentTime());
 			}
 			event.getEventQ().addEvent(event);
 			return;

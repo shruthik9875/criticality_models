@@ -172,6 +172,7 @@ public class ReorderBuffer extends SimulationElement{
 			newReorderBufferEntry.setOperand22Available(false);
 			newReorderBufferEntry.setOperand2Available(false);
 			newReorderBufferEntry.setIssued(false);
+			newReorderBufferEntry.issueToL1Time = -1;
 			newReorderBufferEntry.setFUInstance(-1);
 			newReorderBufferEntry.setExecuted(false);
 			newReorderBufferEntry.setWriteBackDone1(false);
@@ -616,6 +617,7 @@ public class ReorderBuffer extends SimulationElement{
 		ROB[head].executionCompleteTime = -1;
 		ROB[head].isMispredictedBranch = false;
 		ROB[head].issueTime = -1;
+		ROB[head].issueToL1Time = -1;
 		ROB[head].operandAvailableTime = -1;
 		ROB[head].headPosition = -2;
 		ROB[head].tailPosition = -2;

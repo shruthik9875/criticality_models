@@ -196,6 +196,8 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 		}
 		
 		this.l1Cache.getPort().put(addressEvent);
+		if(requestType == RequestType.Cache_Read)
+			entry.getRobEntry().setIssueToL1Time(GlobalClock.getCurrentTime());
 		
 		
 		if(ArchitecturalComponent.getCore(0).getCoreConfig().LogMemorySystemFunctioning==true)

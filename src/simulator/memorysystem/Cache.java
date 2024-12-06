@@ -171,6 +171,7 @@ public class Cache extends SimulationElement {
 				cacheParameters.getReadLatency() * cacheParameters.stepSize,
 				cacheParameters.getWriteLatency() * cacheParameters.stepSize,
 				cacheParameters.operatingFreq);
+		this.stepSize = cacheParameters.stepSize;
 		// add myself to the global cache list
 		if(cacheParameters.isDirectory==true) {
 			ArchitecturalComponent.coherences.add((Coherence) this);
@@ -343,7 +344,7 @@ public class Cache extends SimulationElement {
 				if(requestType == RequestType.Cache_Read && this.OracleExperiment && event.getEntry()!=null)
 				{
 					boolean isPredictedCritical = LoadCriticalityCheck(addr, requestType, event);
-					if(isPredictedCritical==false)
+					if(isPredictedCritical==false || this.AllHits == true)
 						NonCriticalHalfMisses++;
 					else
 						CriticalHalfMisses++;
@@ -663,7 +664,7 @@ public class Cache extends SimulationElement {
 				noOfReadHitsIncludingConvertsToMisses++;
 				//System.out.println("@oracle handle access"+"\t"+noOfReadHits+"\t"+this.cacheName);
 			}
-			
+
 			if(this.OracleExperiment == true
 					&& requestType == RequestType.Cache_Read
 					&& (this.AllHits == true || isPredictedCritical == false))
