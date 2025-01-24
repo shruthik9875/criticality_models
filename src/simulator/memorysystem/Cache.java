@@ -642,11 +642,20 @@ public class Cache extends SimulationElement {
 				}
 				
 				if(this.isL1cache())
-					eventEntry.getRobEntry().cacheLevelAtWhichLoadHit = 1;
+				{
+					if(eventEntry != null)
+						eventEntry.getRobEntry().cacheLevelAtWhichLoadHit = 1;
+				}
 				else if(this == ArchitecturalComponent.getCore(0).getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0))
-					eventEntry.getRobEntry().cacheLevelAtWhichLoadHit = 2;
+				{
+					if(eventEntry != null)
+						eventEntry.getRobEntry().cacheLevelAtWhichLoadHit = 2;
+				}
 				else if(this == ArchitecturalComponent.getCore(0).getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getNextLevelCache(0))
-					eventEntry.getRobEntry().cacheLevelAtWhichLoadHit = 3;
+				{
+					if(eventEntry != null)
+						eventEntry.getRobEntry().cacheLevelAtWhichLoadHit = 3;
+				}
 			}
 		}
 		

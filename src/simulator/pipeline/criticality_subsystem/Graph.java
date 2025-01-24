@@ -43,6 +43,9 @@ public class Graph {
 	HashMap<Long, SlackCounters> slackCountsForDump;
 	int slideCount;
 	
+	Map<Integer, Integer> IncomingPathLoadTable = new HashMap<>();
+	Map<Integer, Integer> OutgoingPathLoadTable = new HashMap<>();
+	
 	public long numberOfCriticalNodes;
 	public long numberOfCriticalENodes;
 	public long numberOfDDLastArrivingNodes;
@@ -166,9 +169,9 @@ public class Graph {
 		//Apportioning strategy: OracleExperiment
 		concernedCacheLatency = -1;
 		if(containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == 1)
-			concernedCacheLatency = (int)(containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getLatency()/containingCore.getStepSize());
+			concernedCacheLatency = (int)(containingCore.getCoreConfig().coreCacheList.get(2).readLatency);
 		if(containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == 2)
-			concernedCacheLatency = (int)(containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getNextLevelCache(0).getLatency()/containingCore.getStepSize());
+			concernedCacheLatency = (int)(SystemConfig.sharedCacheConfigs.get(0).readLatency);
 		if(containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == 3)
 			concernedCacheLatency = SystemConfig.mainMemoryLatency;
 	}
@@ -913,6 +916,8 @@ public class Graph {
 		}
 		
 		computeApportionedSlack();
+		IncomingPathLoadTable.clear();
+		OutgoingPathLoadTable.clear();
 	
 		
 		
@@ -1207,9 +1212,6 @@ public class Graph {
 				graphSnapshot();
 			}
 		}
-		
-		  
-		 
 	}
 	
 	void computeASAPSchedule(int nodeIndex)
@@ -1421,7 +1423,7 @@ public class Graph {
 						&& nodes[i].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
 						&& nodes[i].globalSlack >= concernedCacheLatency)
 				{
-					nodes[i].sumAncestorsDescendants = numLoadsInMaxLoadOutgoingPath(i) + numLoadsInMaxLoadIncomingPath(i);
+					nodes[i].sumAncestorsDescendants = numLoadsInMaxLoadOutgoingPath(i) + numLoadsInMaxLoadIncomingPath(i);//nodes[i] is counted in ancestor set as well as descendant set
 					nodes[i].dynamicGlobalSlack = nodes[i].globalSlack;
 					nodes[i].delayImpact = ((float)(nodes[i].sumAncestorsDescendants)/nodes[i].globalSlack);
 					nodes[i].delayInduced = false;
@@ -1452,12 +1454,12 @@ public class Graph {
 					break;
 				
 				//induce a delay in chosen load
-				int originalApportionedSlack = nodes[indexOfNodeToDelay].apportionedSlack; 
+				int originalDynamicGlobalSlack = nodes[indexOfNodeToDelay].dynamicGlobalSlack; 
 				nodes[indexOfNodeToDelay].delayInduced = true;
-				nodes[indexOfNodeToDelay].apportionedSlack = concernedCacheLatency + 1;
+				nodes[indexOfNodeToDelay].apportionedSlack = concernedCacheLatency;
 				//reduce the apportioned slack in this load's ancestors and descendants
-				reduceApportionedSlackAmongAncestors(indexOfNodeToDelay, originalApportionedSlack);
-				reduceApportionedSlackAmongDescendants(indexOfNodeToDelay, originalApportionedSlack);
+				reduceDynamicGlobalSlackAmongAncestors(indexOfNodeToDelay, originalDynamicGlobalSlack);
+				reduceDynamicGlobalSlackAmongDescendants(indexOfNodeToDelay, originalDynamicGlobalSlack);
 			}
 			
 			break;
@@ -1467,6 +1469,10 @@ public class Graph {
 	
 	int numLoadsInMaxLoadOutgoingPath(int nodeIndex)
 	{
+		if (OutgoingPathLoadTable.containsKey(nodeIndex)) {
+			return OutgoingPathLoadTable.get(nodeIndex);
+		}
+		
 		int numLoads = 0;
 		
 		int increment = 1;
@@ -1493,11 +1499,18 @@ public class Graph {
 			numLoads += 1;
 		}
 		
+		nodes[nodeIndex].descendantLoads = numLoads;
+		OutgoingPathLoadTable.put(nodeIndex, numLoads);
+		
 		return numLoads;
 	}
 	
 	int numLoadsInMaxLoadIncomingPath(int nodeIndex)
 	{
+		if (IncomingPathLoadTable.containsKey(nodeIndex)) {
+			return IncomingPathLoadTable.get(nodeIndex);
+		}
+		
 		int numLoads = 0;
 		
 		int increment = 1;
@@ -1524,10 +1537,13 @@ public class Graph {
 			numLoads += 1;
 		}
 		
+		nodes[nodeIndex].ancestorLoads = numLoads;
+		IncomingPathLoadTable.put(nodeIndex, numLoads);
+		
 		return numLoads;
 	}
 	
-	void reduceApportionedSlackAmongDescendants(int nodeIndex, int apportionedSlackOfNodeBeingDelayed)
+	void reduceDynamicGlobalSlackAmongDescendants(int nodeIndex, int dynamicGlobalSlackOfNodeBeingDelayed)
 	{
 		int numLoads = 0;
 		
@@ -1541,26 +1557,29 @@ public class Graph {
 		{	
 			if(edges[nodeIndex][i] > -1)
 			{
-				reduceApportionedSlackAmongDescendants(i, apportionedSlackOfNodeBeingDelayed);
+				reduceDynamicGlobalSlackAmongDescendants(i, dynamicGlobalSlackOfNodeBeingDelayed);
 			}
 		}
 		
 		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load
+				&& (containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == -1
+				|| (nodes[nodeIndex].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
+					&& nodes[nodeIndex].globalSlack >= concernedCacheLatency))
 				&& nodes[nodeIndex].delayInduced == false)
 		{
-			if(nodes[nodeIndex].dynamicGlobalSlack >= apportionedSlackOfNodeBeingDelayed)
-				nodes[nodeIndex].dynamicGlobalSlack = ((nodes[nodeIndex].dynamicGlobalSlack > (concernedCacheLatency+1)) ? (nodes[nodeIndex].dynamicGlobalSlack - (concernedCacheLatency+1)) : (0));
-			if(apportionedSlackOfNodeBeingDelayed > nodes[nodeIndex].dynamicGlobalSlack)
+			if(nodes[nodeIndex].dynamicGlobalSlack >= dynamicGlobalSlackOfNodeBeingDelayed)
+				nodes[nodeIndex].dynamicGlobalSlack = ((nodes[nodeIndex].dynamicGlobalSlack > concernedCacheLatency) ? (nodes[nodeIndex].dynamicGlobalSlack - concernedCacheLatency) : (0));
+			if(dynamicGlobalSlackOfNodeBeingDelayed > nodes[nodeIndex].dynamicGlobalSlack)
 			{
-				if(apportionedSlackOfNodeBeingDelayed - nodes[nodeIndex].dynamicGlobalSlack < (concernedCacheLatency+1))
-					nodes[nodeIndex].dynamicGlobalSlack = apportionedSlackOfNodeBeingDelayed - (concernedCacheLatency+1); //nodes[nodeIndex].dynamicGlobalSlack gets updated apportioned slack of node being delayed
+				if(dynamicGlobalSlackOfNodeBeingDelayed - concernedCacheLatency < nodes[nodeIndex].dynamicGlobalSlack)
+					nodes[nodeIndex].dynamicGlobalSlack = dynamicGlobalSlackOfNodeBeingDelayed - concernedCacheLatency; //nodes[nodeIndex].dynamicGlobalSlack need not get decremented by concernedCacheLatency (that is too large a decrement)
 				//else nodes[nodeIndex].dynamicGlobalSlack remains unchanged
 			}
 			nodes[nodeIndex].delayImpact = ((float)(nodes[nodeIndex].sumAncestorsDescendants)/nodes[nodeIndex].dynamicGlobalSlack);
 		}
 	}
 	
-	void reduceApportionedSlackAmongAncestors(int nodeIndex, int apportionedSlackOfNodeBeingDelayed)
+	void reduceDynamicGlobalSlackAmongAncestors(int nodeIndex, int dynamicGlobalSlackOfNodeBeingDelayed)
 	{
 		int numLoads = 0;
 		
@@ -1574,19 +1593,22 @@ public class Graph {
 		{	
 			if(edges[i][nodeIndex] > -1)
 			{
-				reduceApportionedSlackAmongAncestors(i, apportionedSlackOfNodeBeingDelayed);
+				reduceDynamicGlobalSlackAmongAncestors(i, dynamicGlobalSlackOfNodeBeingDelayed);
 			}
 		}
 		
 		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load
+				&& (containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == -1
+				|| (nodes[nodeIndex].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
+					&& nodes[nodeIndex].globalSlack >= concernedCacheLatency))
 				&& nodes[nodeIndex].delayInduced == false)
 		{
-			if(nodes[nodeIndex].dynamicGlobalSlack >= apportionedSlackOfNodeBeingDelayed)
-				nodes[nodeIndex].dynamicGlobalSlack = ((nodes[nodeIndex].dynamicGlobalSlack > (concernedCacheLatency+1)) ? (nodes[nodeIndex].dynamicGlobalSlack - (concernedCacheLatency+1)) : (0));
-			if(apportionedSlackOfNodeBeingDelayed > nodes[nodeIndex].dynamicGlobalSlack)
+			if(nodes[nodeIndex].dynamicGlobalSlack >= dynamicGlobalSlackOfNodeBeingDelayed)
+				nodes[nodeIndex].dynamicGlobalSlack = ((nodes[nodeIndex].dynamicGlobalSlack > concernedCacheLatency) ? (nodes[nodeIndex].dynamicGlobalSlack - concernedCacheLatency) : (0));
+			if(dynamicGlobalSlackOfNodeBeingDelayed > nodes[nodeIndex].dynamicGlobalSlack)
 			{
-				if(apportionedSlackOfNodeBeingDelayed - nodes[nodeIndex].dynamicGlobalSlack < (concernedCacheLatency+1))
-					nodes[nodeIndex].dynamicGlobalSlack = apportionedSlackOfNodeBeingDelayed - (concernedCacheLatency+1); //nodes[nodeIndex].dynamicGlobalSlack gets updated apportioned slack of node being delayed
+				if(dynamicGlobalSlackOfNodeBeingDelayed - concernedCacheLatency < nodes[nodeIndex].dynamicGlobalSlack)
+					nodes[nodeIndex].dynamicGlobalSlack = dynamicGlobalSlackOfNodeBeingDelayed - concernedCacheLatency; //nodes[nodeIndex].dynamicGlobalSlack need not get decremented by concernedCacheLatency (that is too large a decrement)
 				//else nodes[nodeIndex].dynamicGlobalSlack remains unchanged
 			}
 			nodes[nodeIndex].delayImpact = ((float)(nodes[nodeIndex].sumAncestorsDescendants)/nodes[nodeIndex].dynamicGlobalSlack);
@@ -1733,11 +1755,17 @@ public class Graph {
 //				f.write(String.valueOf(nodes[i].localALAPSchedule));
 //				f.write(" ");
 				f.write(String.valueOf(nodes[i].globalSlack));
-				f.write("\"");
-				//f.write(String.valueOf(nodes[i].localSlack));
-				//f.write(" ");
-				//f.write(String.valueOf(nodes[i].apportionedSlack));
 				//f.write("\"");
+				//f.write(String.valueOf(nodes[i].localSlack));
+				f.write(" ");
+				f.write(String.valueOf(nodes[i].apportionedSlack));
+				f.write(" ");
+				f.write(String.valueOf(nodes[i].ancestorLoads));
+				f.write(" ");
+				f.write(String.valueOf(nodes[i].descendantLoads));
+				f.write(" ");
+				f.write(String.valueOf(nodes[i].robEntry.cacheLevelAtWhichLoadHit));
+				f.write("\"");
 				if(nodes[i].globalSlack == 0)
 					f.write(" shape=box ");
 				if(i%3 == 0 && graphModel == GraphModel.Fields)
@@ -1881,6 +1909,8 @@ class Node {
 	int dynamicGlobalSlack; // temporary used during slack calculations
 	int apportionedSlack;
 	
+	int ancestorLoads;
+	int descendantLoads;
 	int sumAncestorsDescendants;
 	float delayImpact;
 	boolean delayInduced;
@@ -1898,6 +1928,8 @@ class Node {
 		sumAncestorsDescendants = Integer.MAX_VALUE;
 		delayImpact = Float.MAX_VALUE;
 		delayInduced = false;
+		ancestorLoads = -1;
+		descendantLoads = -1;
 	}
 }
 
