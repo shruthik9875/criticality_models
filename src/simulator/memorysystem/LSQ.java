@@ -102,7 +102,7 @@ public class LSQ extends SimulationElement
 		entry.setLoadEntryTime(GlobalClock.getCurrentTime());
 		entry.setserialNum(entry.getRobEntry().getInstruction().getSerialNo());
 		robEntry.receivedValueThroughLSQForward = false;
-
+		robEntry.cacheLevelAtWhichLoadHit = -1;
 		if (isLoad)
 		{
 			NoOfLd++;
@@ -183,6 +183,7 @@ public class LSQ extends SimulationElement
 						{
 							((OutOrderCoreMemorySystem)containingMemSys).sendExecComplete(entry.getRobEntry());
 							entry.getRobEntry().receivedValueThroughLSQForward = true;
+							entry.getRobEntry().cacheLevelAtWhichLoadHit = 6;
 						}
 						return LSQSearchStatus.Forwarded;
 					}
@@ -239,6 +240,8 @@ public class LSQ extends SimulationElement
 						{
 							((OutOrderCoreMemorySystem)containingMemSys).sendExecComplete(tmpEntry.getRobEntry());
 							tmpEntry.getRobEntry().receivedValueThroughLSQForward = true;
+							tmpEntry.getRobEntry().cacheLevelAtWhichLoadHit = 6;
+							
 						}
 
 						NoOfForwards++;
