@@ -43,8 +43,10 @@ public class Graph {
 	HashMap<Long, SlackCounters> slackCountsForDump;
 	int slideCount;
 	
-	Map<Integer, Integer> IncomingPathLoadTable = new HashMap<>();
-	Map<Integer, Integer> OutgoingPathLoadTable = new HashMap<>();
+	Map<Integer, Integer> IncomingPathLoadTable = new HashMap<Integer, Integer>();
+	Map<Integer, Integer> OutgoingPathLoadTable = new HashMap<Integer, Integer>();
+	Map<Integer, Boolean> VisitedAncestors = new HashMap<Integer, Boolean>();
+	Map<Integer, Boolean> VisitedDescendants = new HashMap<Integer, Boolean>();
 	
 	public long numberOfCriticalNodes;
 	public long numberOfCriticalENodes;
@@ -181,7 +183,7 @@ public class Graph {
 		if(containingCore.getCoreConfig().graphSnapshot)
 		{
 			slideCount++;
-			if(slideCount == 10)/*134000/*25000*/ //roughly 30M instructions when window size is 448
+			if(slideCount == 100)/*134000/*25000*/ //roughly 30M instructions when window size is 448
 			{
 				graphSnapshot();
 			}
@@ -918,7 +920,8 @@ public class Graph {
 		computeApportionedSlack();
 		IncomingPathLoadTable.clear();
 		OutgoingPathLoadTable.clear();
-	
+		VisitedDescendants.clear();
+		VisitedAncestors.clear();
 		
 		
 		for(int i = startIndex; i < endIndex; i = i + increment)
@@ -1427,6 +1430,7 @@ public class Graph {
 					nodes[i].dynamicGlobalSlack = nodes[i].globalSlack;
 					nodes[i].delayImpact = ((float)(nodes[i].sumAncestorsDescendants)/nodes[i].globalSlack);
 					nodes[i].delayInduced = false;
+					
 				}
 				else
 				{
@@ -1440,6 +1444,7 @@ public class Graph {
 				int indexOfNodeToDelay = -1;
 				for(int i = startIndex; i < windowSize; i = i + increment)
 				{
+					
 					if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load
 							&& nodes[i].delayInduced == false
 							&& nodes[i].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
@@ -1448,6 +1453,7 @@ public class Graph {
 						if(indexOfNodeToDelay == -1 || nodes[i].delayImpact < nodes[indexOfNodeToDelay].delayImpact)
 							indexOfNodeToDelay = i;
 					}
+					
 				}
 				
 				if(indexOfNodeToDelay == -1)
@@ -1460,7 +1466,10 @@ public class Graph {
 				//reduce the apportioned slack in this load's ancestors and descendants
 				reduceDynamicGlobalSlackAmongAncestors(indexOfNodeToDelay, originalDynamicGlobalSlack);
 				reduceDynamicGlobalSlackAmongDescendants(indexOfNodeToDelay, originalDynamicGlobalSlack);
+				VisitedDescendants.clear();
+				VisitedAncestors.clear();
 			}
+			
 			
 			break;
 		}
@@ -1496,7 +1505,7 @@ public class Graph {
 					|| (nodes[nodeIndex].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
 							&& nodes[nodeIndex].globalSlack >= concernedCacheLatency)))
 		{
-			numLoads += 1;
+			numLoads += 1;//including the load itself
 		}
 		
 		nodes[nodeIndex].descendantLoads = numLoads;
@@ -1534,7 +1543,7 @@ public class Graph {
 					|| (nodes[nodeIndex].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
 						&& nodes[nodeIndex].globalSlack >= concernedCacheLatency)))
 		{
-			numLoads += 1;
+			numLoads += 1;//including the load itself.
 		}
 		
 		nodes[nodeIndex].ancestorLoads = numLoads;
@@ -1545,6 +1554,9 @@ public class Graph {
 	
 	void reduceDynamicGlobalSlackAmongDescendants(int nodeIndex, int dynamicGlobalSlackOfNodeBeingDelayed)
 	{
+		if (VisitedDescendants.containsKey(nodeIndex) && VisitedDescendants.get(nodeIndex)) {
+	        return;
+	    }
 		int numLoads = 0;
 		
 		int increment = 1;
@@ -1577,10 +1589,14 @@ public class Graph {
 			}
 			nodes[nodeIndex].delayImpact = ((float)(nodes[nodeIndex].sumAncestorsDescendants)/nodes[nodeIndex].dynamicGlobalSlack);
 		}
+		VisitedDescendants.put(nodeIndex,true);
 	}
 	
 	void reduceDynamicGlobalSlackAmongAncestors(int nodeIndex, int dynamicGlobalSlackOfNodeBeingDelayed)
 	{
+		if (VisitedAncestors.containsKey(nodeIndex) && VisitedAncestors.get(nodeIndex)) {
+	        return;
+	    }
 		int numLoads = 0;
 		
 		int increment = 1;
@@ -1613,6 +1629,7 @@ public class Graph {
 			}
 			nodes[nodeIndex].delayImpact = ((float)(nodes[nodeIndex].sumAncestorsDescendants)/nodes[nodeIndex].dynamicGlobalSlack);
 		}
+		VisitedAncestors.put(nodeIndex,true);
 	}
 	
 	int slackApportionedInMaxSlackApportionedIncomingPath(int nodeIndex)
@@ -1742,16 +1759,16 @@ public class Graph {
 				else
 					f.write(String.valueOf(nodes[i].weight));
 				f.write(" ");
-				f.write(String.valueOf((int)((nodes[i].robEntry.executionCompleteTime))));
-				f.write(" ");
-				f.write(String.valueOf((int)((nodes[i].robEntry.issueTime))));
-				f.write(" ");
-				f.write(String.valueOf((int)((nodes[i].robEntry.operandAvailableTime))));
-				f.write(" ");
-				f.write(String.valueOf(nodes[i].ASAPSchedule));
-				f.write(" ");
-				f.write(String.valueOf(nodes[i].globalALAPSchedule));
-				f.write(" ");
+				//f.write(String.valueOf((int)((nodes[i].robEntry.executionCompleteTime))));
+				//f.write(" ");
+				//f.write(String.valueOf((int)((nodes[i].robEntry.issueTime))));
+				//f.write(" ");
+				//f.write(String.valueOf((int)((nodes[i].robEntry.operandAvailableTime))));
+				//f.write(" ");
+				//f.write(String.valueOf(nodes[i].ASAPSchedule));
+				//f.write(" ");
+				//f.write(String.valueOf(nodes[i].globalALAPSchedule));
+				//f.write(" ");
 //				f.write(String.valueOf(nodes[i].localALAPSchedule));
 //				f.write(" ");
 				f.write(String.valueOf(nodes[i].globalSlack));
