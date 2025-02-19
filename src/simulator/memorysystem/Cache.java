@@ -780,7 +780,7 @@ public class Cache extends SimulationElement {
 		if (c != null) {
 			if(c.AMAT != -1 && requestType == RequestType.Cache_Read)
 			{
-				responseEvent = new AddressCarryingEvent(c.getEventQueue(), c.AMAT*c.stepSize, c, this,
+				responseEvent = new AddressCarryingEvent(c.getEventQueue(), c.AMAT*c.stepSize, c, requestEvent.getRequestingElement(),
 						RequestType.Mem_Response, addr);
 				this.getPort().put(responseEvent);
 			}
