@@ -961,7 +961,12 @@ public class Graph {
 			{
 				numLoads_total++;
 				
-				boolean isActuallyCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.isCritical(nodes[i].globalSlack);
+//boolean isActuallyCritical = ((OutOrderExecutionEngine) containingCore.getExecEngine()).criticalitySubsystem.isCritical(nodes[i].globalSlack);
+				
+				boolean isActuallyCritical = (containingCore.getCoreConfig().apportioningStrategy == ApportioningStrategy.None && ((OutOrderExecutionEngine) containingCore
+						.getExecEngine()).criticalitySubsystem.isCritical(nodes[i].globalSlack))
+						||(containingCore.getCoreConfig().apportioningStrategy == ApportioningStrategy.OracleExperiment && nodes[i].delayInduced == false);
+				
 				boolean isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.criticalityPredictorTable.predict(nodes[i].robEntry.getInstruction().getCISCProgramCounter())==1?true:false;//((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.isCritical(((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.predictGlobalSlack(nodes[i].robEntry.getInstruction().getCISCProgramCounter()));
 				
 				if(isActuallyCritical) {
