@@ -4,6 +4,7 @@ import generic.Core;
 import generic.OperationType;
 //Aman
 import config.SystemConfig;
+import pipeline.outoforder.RenameLogic;
 
 public class CriticalitySubsystem {
 	
@@ -184,6 +185,24 @@ public class CriticalitySubsystem {
 					}
 				}
 			}
+		if(config.CoreConfig.graphModel == GraphModel.Simanthika_directConsumers)
+		{
+			if(graph.nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load)
+			{
+				long PC = graph.nodes[i].robEntry.getInstruction().getCISCProgramCounter();
+				long Snum = graph.nodes[i].robEntry.getInstruction().getSerialNo();
+				boolean dependantsGreaterThanThreshold = false;
+				dependantsGreaterThanThreshold = RenameLogic.LoadCheck(Snum, false, true);
+				if(dependantsGreaterThanThreshold==true)
+				{
+					criticalityPredictorTable.train(PC, true);
+				}
+				else
+				{
+					criticalityPredictorTable.train(PC, false);
+				}
+			}
+		}
 		}
 	}
 	

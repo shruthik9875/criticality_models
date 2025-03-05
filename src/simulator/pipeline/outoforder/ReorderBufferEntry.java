@@ -355,6 +355,7 @@ public class ReorderBufferEntry {
 		this.operandAvailableTime = source.operandAvailableTime;
 		this.headPosition = source.headPosition;
 		this.tailPosition = source.tailPosition;
+		this.CPbit = source.CPbit;
 	}
 
 }

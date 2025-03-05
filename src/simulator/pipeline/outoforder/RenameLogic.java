@@ -485,7 +485,7 @@ for (Map.Entry<Integer, LinkedList<ReorderBufferEntry>> entry : instructionMap.e
 		    if(dependecyLoadCheck == false && consumers_only == false) 
 		    {
 
-		    	if(directDependants > config.CoreConfig.counterThreshold||memRef||branchDependant)//Lebeck's model checking direct dependants or laod dependant or branch deppendant.
+		    	if(directDependants > config.CoreConfig.NumOfConsumers||memRef||branchDependant)//Lebeck's model checking direct dependants or laod dependant or branch dependant.
 		    	{
 		    		return true;
 		    	}
@@ -498,7 +498,7 @@ for (Map.Entry<Integer, LinkedList<ReorderBufferEntry>> entry : instructionMap.e
 		    if(dependecyLoadCheck == true && consumers_only == false) 
 		    {
 
-		    	if(multiHopDependants > config.CoreConfig.counterThreshold||memRef||branchDependant)//Lebeck's model checking multiple dependants or laod dependant or branch deppendant.
+		    	if(multiHopDependants > config.CoreConfig.NumOfConsumers||memRef||branchDependant)//Lebeck's model checking multiple dependants or laod dependant or branch dependant.
 		    	{
 		    		return true;
 		    	}
@@ -510,7 +510,7 @@ for (Map.Entry<Integer, LinkedList<ReorderBufferEntry>> entry : instructionMap.e
 		    if(dependecyLoadCheck == false && consumers_only == true) 
 		     {
 
-		    	if(directDependants > config.CoreConfig.counterThreshold)//Simanthika 's model. checking direct dependants only.
+		    	if(directDependants > config.CoreConfig.NumOfConsumers)//Simanthika 's model. checking direct dependants only.
 		    	{
 		    		return true;
 		    	}
@@ -522,7 +522,7 @@ for (Map.Entry<Integer, LinkedList<ReorderBufferEntry>> entry : instructionMap.e
 		    }
 		    else
 		    {
-		    	if(loadMiss == true && missPredBranch == true)//Srikanth's model 3 criteria
+		    	if(loadMiss == true || missPredBranch == true)//Srikanth's model 3 criteria
 		    	{
 		    		return true;
 		    	}

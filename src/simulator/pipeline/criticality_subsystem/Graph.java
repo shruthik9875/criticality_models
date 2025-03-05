@@ -19,6 +19,7 @@ import generic.OperandType;
 import generic.Operand;
 import pipeline.outoforder.IWEntry;
 import pipeline.outoforder.OutOrderExecutionEngine;
+import pipeline.outoforder.RenameLogic;
 import pipeline.outoforder.ReorderBufferEntry;
 
 public class Graph {
@@ -99,6 +100,14 @@ public class Graph {
 			this.shiftValue = 3*ROBSize;
 			startIndex = this.shiftValue+1 ;
 			increment = 3;
+			endIndex = startIndex + this.shiftValue;
+		}
+		else if (graphModel == GraphModel.Simanthika_directConsumers || graphModel == GraphModel.Eric_ALOLD || graphModel == GraphModel.Eric_QOLD)
+		{
+			this.windowSize = windowSize;
+			this.shiftValue = ROBSize;
+			startIndex=0;
+			increment =1;
 			endIndex = startIndex + this.shiftValue;
 		}
 		else
@@ -890,6 +899,22 @@ public class Graph {
 	
 	public void computeCriticality()
 	{
+		boolean isActuallyCritical = false;
+		boolean isPredictedCritical = false;
+		if(config.CoreConfig.graphModel==GraphModel.Fields ||
+						config.CoreConfig.graphModel==GraphModel.DDG_NP||config.CoreConfig.graphModel==GraphModel.DDG_PBP ||config.CoreConfig.graphModel==GraphModel.DDG_RBP||
+						config.CoreConfig.graphModel==GraphModel.DDG_MemModel_NP ||config.CoreConfig.graphModel==GraphModel.DDG_MemModel_PBP || config.CoreConfig.graphModel==GraphModel.DDG_MemModel_RBP ||
+						config.CoreConfig.graphModel==GraphModel.DDG_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.DDG_CacheModel_PBP || config.CoreConfig.graphModel==GraphModel.DDG_CacheModel_RBP ||
+						config.CoreConfig.graphModel==GraphModel.DDG_MemModel_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.DDG_MemModel_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.DDG_MemModel_CacheModel_RBP ||
+						config.CoreConfig.graphModel==GraphModel.base_RISC_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_RBP ||
+						config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_RBP ||
+						config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_RBP ||
+						config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_RBP || 		
+						config.CoreConfig.graphModel==GraphModel.FU_NP ||	config.CoreConfig.graphModel==GraphModel.FU_PBP ||config.CoreConfig.graphModel==GraphModel.FU_RBP ||	
+						config.CoreConfig.graphModel==GraphModel.FU_MemModel_NP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_PBP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_RBP ||					
+						config.CoreConfig.graphModel==GraphModel.FU_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.FU_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.FU_CacheModel_RBP 	||				
+						config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_RBP )
+		{
 		//for fields, path comprises of edge weights only
 		//for proposed ones, path comprises of both node and edge weights
 		
@@ -957,18 +982,26 @@ public class Graph {
 		
 		for(int i = startIndex; i < endIndex; i = i + increment)
 		{
+			 
 			if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load)
 			{
 				numLoads_total++;
 				
 //boolean isActuallyCritical = ((OutOrderExecutionEngine) containingCore.getExecEngine()).criticalitySubsystem.isCritical(nodes[i].globalSlack);
 				
-				boolean isActuallyCritical = (containingCore.getCoreConfig().apportioningStrategy == ApportioningStrategy.None && ((OutOrderExecutionEngine) containingCore
+				isActuallyCritical = (containingCore.getCoreConfig().apportioningStrategy == ApportioningStrategy.None && ((OutOrderExecutionEngine) containingCore
 						.getExecEngine()).criticalitySubsystem.isCritical(nodes[i].globalSlack))
 						||(containingCore.getCoreConfig().apportioningStrategy == ApportioningStrategy.OracleExperiment && nodes[i].delayInduced == false);
 				
-				boolean isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.criticalityPredictorTable.predict(nodes[i].robEntry.getInstruction().getCISCProgramCounter())==1?true:false;//((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.isCritical(((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.predictGlobalSlack(nodes[i].robEntry.getInstruction().getCISCProgramCounter()));
+				isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.criticalityPredictorTable.predict(nodes[i].robEntry.getInstruction().getCISCProgramCounter())==1?true:false;//((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.isCritical(((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.predictGlobalSlack(nodes[i].robEntry.getInstruction().getCISCProgramCounter()));
 				
+				if(graphModel == GraphModel.Simanthika_directConsumers)
+				{
+					long Snum = nodes[i].robEntry.getInstruction().getSerialNo();				 
+					isActuallyCritical = RenameLogic.LoadCheck(Snum, false, true);
+					isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.criticalityPredictorTable.predict(nodes[i].robEntry.getInstruction().getCISCProgramCounter())==1?true:false;
+					
+				}
 				if(isActuallyCritical) {
 					numCriticalLoads_total++;
 				}					
@@ -1220,6 +1253,124 @@ public class Graph {
 				graphSnapshot();
 			}
 		}
+		}
+		if(graphModel == GraphModel.Simanthika_directConsumers ) 
+		{
+		for(int i = startIndex; i < endIndex; i = i + increment)
+		{
+			 
+			if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load)
+			{
+					numLoads_total++;			
+					long Snum = nodes[i].robEntry.getInstruction().getSerialNo();				 
+					isActuallyCritical = RenameLogic.LoadCheck(Snum, false, true);
+					isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.criticalityPredictorTable.predict(nodes[i].robEntry.getInstruction().getCISCProgramCounter())==1?true:false;
+					
+				
+				if(isActuallyCritical) {
+					numCriticalLoads_total++;
+				}					
+				
+				if(isActuallyCritical)
+				{
+					if(isPredictedCritical)
+						numCriticalLoadsPredictedCorrectly_total++;
+					else
+						numCriticalLoadsPredictedIncorrectly_total++;
+				}
+				else
+				{
+					if(isPredictedCritical)
+						numNonCriticalLoadsPredictedIncorrectly_total++;
+					else
+						numNonCriticalLoadsPredictedCorrectly_total++;
+				}
+				
+				if(nodes[i].robEntry.receivedValueThroughLSQForward == false)
+				{
+					numLoads_wentToCache++;
+					
+					if(isActuallyCritical)
+						numCriticalLoads_wentToCache++;
+					
+					if(isActuallyCritical)
+					{
+						if(isPredictedCritical)
+							numCriticalLoadsPredictedCorrectly_wentToCache++;
+						else
+							numCriticalLoadsPredictedIncorrectly_wentToCache++;
+					}
+					else
+					{
+						if(isPredictedCritical)
+							numNonCriticalLoadsPredictedIncorrectly_wentToCache++;
+						else
+							numNonCriticalLoadsPredictedCorrectly_wentToCache++;
+					}
+				}
+			}
+		}
+		}
+		if(graphModel == GraphModel.Eric_ALOLD || graphModel == GraphModel.Eric_QOLD) 
+		{
+		for(int i = startIndex; i < endIndex; i = i + increment)
+		{
+			 
+			if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load)
+			{
+					numLoads_total++;			
+					int CPbitState = nodes[i].robEntry.getCPbit();	
+					if(CPbitState ==1)
+						isActuallyCritical = true;
+					
+					isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.criticalityPredictorTable.predict(nodes[i].robEntry.getInstruction().getCISCProgramCounter())==1?true:false;
+					
+				
+				if(isActuallyCritical) {
+					numCriticalLoads_total++;
+				}					
+				
+				if(isActuallyCritical)
+				{
+					if(isPredictedCritical)
+						numCriticalLoadsPredictedCorrectly_total++;
+					else
+						numCriticalLoadsPredictedIncorrectly_total++;
+				}
+				else
+				{
+					if(isPredictedCritical)
+						numNonCriticalLoadsPredictedIncorrectly_total++;
+					else
+						numNonCriticalLoadsPredictedCorrectly_total++;
+				}
+				
+				if(nodes[i].robEntry.receivedValueThroughLSQForward == false)
+				{
+					numLoads_wentToCache++;
+					
+					if(isActuallyCritical)
+						numCriticalLoads_wentToCache++;
+					
+					if(isActuallyCritical)
+					{
+						if(isPredictedCritical)
+							numCriticalLoadsPredictedCorrectly_wentToCache++;
+						else
+							numCriticalLoadsPredictedIncorrectly_wentToCache++;
+					}
+					else
+					{
+						if(isPredictedCritical)
+							numNonCriticalLoadsPredictedIncorrectly_wentToCache++;
+						else
+							numNonCriticalLoadsPredictedCorrectly_wentToCache++;
+					}
+				}
+			}
+		}
+		}
+		
 	}
 	
 	void computeASAPSchedule(int nodeIndex)

@@ -530,10 +530,11 @@ public class ReorderBuffer extends SimulationElement{
 				}
 				case Eric_ALOLD:
 				case Eric_QOLD:
+				case Simanthika_directConsumers:
 				{
 					if(execEngine.criticalitySubsystem.graph.isWindowFull()  )
 					{
-						
+						execEngine.criticalitySubsystem.graph.computeCriticality();
 						execEngine.criticalitySubsystem.train();
 						execEngine.criticalitySubsystem.graph.slideWindow();
 					}
@@ -556,8 +557,8 @@ public class ReorderBuffer extends SimulationElement{
 						config.CoreConfig.graphModel==GraphModel.FU_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.FU_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.FU_CacheModel_RBP 	||				
 						config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_RBP 	||				
 						
-						config.CoreConfig.graphModel==GraphModel.Eric_QOLD ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD ) 
-				
+						config.CoreConfig.graphModel==GraphModel.Eric_QOLD ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD 
+						|| config.CoreConfig.graphModel == GraphModel.Simanthika_directConsumers)
 				{
 					execEngine.criticalitySubsystem.graph.insert(first);
 				}
@@ -623,6 +624,7 @@ public class ReorderBuffer extends SimulationElement{
 		ROB[head].operandAvailableTime = -1;
 		ROB[head].headPosition = -2;
 		ROB[head].tailPosition = -2;
+		ROB[head].CPbit = 0;
 		if(head == tail)
 		{
 			head = -1;

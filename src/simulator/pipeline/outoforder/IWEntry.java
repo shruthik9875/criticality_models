@@ -425,7 +425,7 @@ public class IWEntry {
 		for(int j=0; j< size1; j++)
 		{
 			tempentry1 = validEntryArray.get(j);
-			if(tempentry1.associatedROBEntry.getIssued()==false)
+			if(tempentry1.associatedROBEntry.getIssued()==true)
 			{
 				if(tempentry1.associatedROBEntry.getOperand1PhyReg1() !=dstOp ||
 						tempentry1.associatedROBEntry.getOperand1PhyReg2()!=dstOp )
@@ -436,15 +436,15 @@ public class IWEntry {
 		}
 		validEntryArray.clear();
 		
-		if(independent_inst_count>config.CoreConfig.counterThreshold)
+		if(independent_inst_count>config.CoreConfig.NumOfIndependentInstructions)
 		{
 			
-			return false;
+			return true;
 		}
 		else
 		{
 			
-			return true;
+			return false;
 		}
 	}
 	public ReorderBufferEntry getAssociatedROBEntry() {

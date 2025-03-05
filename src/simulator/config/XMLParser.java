@@ -769,6 +769,8 @@ public class XMLParser
 				Element criticalityElmnt = (Element)(coreElmnt.getElementsByTagName("Criticality")).item(0);
 				core.ToCompute = Boolean.parseBoolean(getImmediateString("ToCompute", criticalityElmnt));
 				core.slackThresholdForCriticality = Integer.parseInt(getImmediateString("SlackThresholdForCriticality", criticalityElmnt));
+				core.NumOfIndependentInstructions = Integer.parseInt(getImmediateString("NumOfIndependentInstructions", criticalityElmnt));
+				core.NumOfConsumers = Integer.parseInt(getImmediateString("NumOfConsumers", criticalityElmnt));
 				String graphModelString = getImmediateString("GraphModel", criticalityElmnt);
 				if(graphModelString.equalsIgnoreCase("Fields"))
 				{

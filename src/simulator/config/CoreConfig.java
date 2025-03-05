@@ -171,7 +171,9 @@ public class CoreConfig
 	
 	//criticality
 	public static boolean ToCompute;
-	public int slackThresholdForCriticality;
+	public static int slackThresholdForCriticality;
+	public static int NumOfIndependentInstructions;
+	public static int NumOfConsumers;
 	public static GraphModel graphModel;
 	public int windowSize;
 	public ApportioningStrategy apportioningStrategy;
@@ -179,7 +181,7 @@ public class CoreConfig
 	public CounterModel counterModel;
 	public int counterWidth;
 	public int numEntriesPredictorTable;
-	public static int counterThreshold;
+	public int counterThreshold;
 //	increment and decrement tags added by aman
 	public int incrementby;
 	public int decrementby;

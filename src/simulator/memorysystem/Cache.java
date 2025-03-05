@@ -127,7 +127,8 @@ public class Cache extends SimulationElement {
 	public long noOfWriteHits;
 	public long readHalfMisses;
 	public long writeHalfMisses;
-	
+	public long readFullMisses;
+	public long writeFullMisses;
 	public long invalidAccesses = 0;
 	
 	CacheEnergyConfig energy;
@@ -253,6 +254,9 @@ public class Cache extends SimulationElement {
 		this.noOfWriteRequests = 0;
 		this.readHalfMisses =0;
 		this.writeHalfMisses = 0;
+		this.writeHalfMisses = 0;
+		this.readFullMisses =0;
+		this.fifoLoadCount=0;
 		// make the cache
 		makeCache(cacheParameters.isDirectory);
 
@@ -489,7 +493,7 @@ public class Cache extends SimulationElement {
 		if (config.CoreConfig.graphModel==GraphModel.Lebeck_fifo_head )
 		{
 			eventEntry = event.getEntry();
-			if (eventEntry.getIndexInQ()==LSQ.head) 
+			if (eventEntry!=null && eventEntry.getIndexInQ()==LSQ.head) 
 			{
 				fifoLoadCount++;
 				whetherPredictedCritical=true;
@@ -519,10 +523,12 @@ public class Cache extends SimulationElement {
 		{
 			 boolean dependency_check_bit =false;
 			 boolean consumers_only = false;
+			 long slNum =0;
 			eventEntry = event.getEntry();
 			//System.out.println("@cache"+"\t"+eventEntry);
-			long slNum = eventEntry.getserialNum();
-			if(RenameLogic.LoadCheck(slNum,dependency_check_bit, consumers_only))
+			if(eventEntry!=null)
+				slNum = eventEntry.getserialNum();
+			if(eventEntry!=null && RenameLogic.LoadCheck(slNum,dependency_check_bit, consumers_only))
 			{
 				//System.out.println("@cache after checking"+"\t"+eventEntry+isPredictedCritical);
 				whetherPredictedCritical=true;
@@ -537,9 +543,12 @@ public class Cache extends SimulationElement {
 		{
 			boolean dependency_check_bit =true;
 			boolean consumers_only = false;
+			
+			long slNum =0;
 			eventEntry = event.getEntry();
-			long slNum = eventEntry.getserialNum();
-			if(RenameLogic.LoadCheck(slNum,dependency_check_bit, consumers_only))
+			if(eventEntry!=null)
+				slNum = eventEntry.getserialNum();
+			if(eventEntry!=null && RenameLogic.LoadCheck(slNum,dependency_check_bit, consumers_only))
 			{
 				whetherPredictedCritical=true;
 			}
@@ -549,14 +558,15 @@ public class Cache extends SimulationElement {
 				whetherPredictedCritical=false;
 			}
 		}
-		if(config.CoreConfig.graphModel==GraphModel.Simanthika_directConsumers)
+	/*	if(config.CoreConfig.graphModel==GraphModel.Simanthika_directConsumers)
 		{
 			 boolean dependency_check_bit =false;
 			 boolean consumers_only = true;
-			eventEntry = event.getEntry();
-			//System.out.println("@cache"+"\t"+eventEntry);
-			long slNum = eventEntry.getserialNum();
-			if(RenameLogic.LoadCheck(slNum,dependency_check_bit, consumers_only))
+			 long slNum =0;
+			 eventEntry = event.getEntry();
+				if(eventEntry!=null)
+					slNum = eventEntry.getserialNum();
+			if(eventEntry!=null && RenameLogic.LoadCheck(slNum,dependency_check_bit, consumers_only))
 			{
 				//System.out.println("@cache after checking"+"\t"+eventEntry+isPredictedCritical);
 				whetherPredictedCritical=true;
@@ -566,18 +576,30 @@ public class Cache extends SimulationElement {
 				//System.out.println("@cache after checking"+"\t"+eventEntry+isPredictedCritical);
 				whetherPredictedCritical=false;
 			}
+		}*/
+		if(config.CoreConfig.graphModel==GraphModel.Simanthika_directConsumers)
+		{
+			
+			long curr_PC = event.getPC();
+			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
+			 
 		}
 		if(config.CoreConfig.graphModel==GraphModel.Srikanth_3Criteria)
 		{
 			 boolean dependency_check_bit =true;
 			 boolean consumers_only = true;
-			eventEntry = event.getEntry();
-			int dstOp = eventEntry.getRobEntry().getPhysicalDestinationRegister();
-			//System.out.println("@cache"+"\t"+eventEntry);
-			long slNum = eventEntry.getserialNum();
+			 long slNum =0;
+			 int dstOp =0;
+			 eventEntry = event.getEntry();
+				if(eventEntry!=null)
+					{ 
+						slNum = eventEntry.getserialNum();
+						dstOp = eventEntry.getRobEntry().getPhysicalDestinationRegister();
+					}
+			
 			boolean status1 = false;
 			boolean status2 = false;
-			if(RenameLogic.LoadCheck(slNum,dependency_check_bit, consumers_only))
+			if(eventEntry!=null && RenameLogic.LoadCheck(slNum,dependency_check_bit, consumers_only))
 			{
 				//System.out.println("@cache after checking"+"\t"+eventEntry+isPredictedCritical);
 				//isPredictedCritical=true;
@@ -597,7 +619,7 @@ public class Cache extends SimulationElement {
 			{
 				status2 = false;
 			}
-			whetherPredictedCritical = status1 & status2;
+			whetherPredictedCritical = status1 || status2;
 		}
 		if(config.CoreConfig.graphModel==GraphModel.Eric_ALOLD || config.CoreConfig.graphModel == GraphModel.Eric_QOLD)
 		{
@@ -627,7 +649,7 @@ public class Cache extends SimulationElement {
 		long sNum = event.getsNum();
 		long slNum = 0;
 		if(eventEntry != null)
-			eventEntry.getserialNum();
+			slNum = eventEntry.getserialNum();
 		
 		CacheLine cl = this.accessAndMark(addr);
 		if(!(this.isIcache()) && requestType == RequestType.Cache_Read )
@@ -701,10 +723,22 @@ public class Cache extends SimulationElement {
 		else
 		{
 			misses++;
+			if(requestType==RequestType.Cache_Read)
+			{
+				readFullMisses++;
+			}
+			if(requestType==RequestType.Cache_Write)
+			{
+				writeFullMisses++;
+			}
 			if(ArchitecturalComponent.getCore(0).getCoreConfig().LogMemorySystemFunctioning==true)
 			{
 				String msg = "miss@"+","+sNum+","+String.format("0x%016X",addr) + "," + (String.format("0x%016X",cacheAdd)) + "," + this.cacheName+","+"time-"+GlobalClock.getCurrentTime()+"\n";
 				ReorderBuffer.writelog(msg);
+			}
+			if(this.isL1cache() && config.CoreConfig.graphModel==GraphModel.Srikanth_3Criteria)
+			{
+				RenameLogic.updateLoadMiss(slNum,true);
 			}
 			if (this.mycoherence != null) {
 				if (requestType == RequestType.Cache_Write) {

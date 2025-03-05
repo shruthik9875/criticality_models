@@ -555,7 +555,7 @@ public class Statistics {
 
 	static void printStatisticsForACache(String name, long requests, long hits, long misses, long halfmisses,long CriticalHalfMisses,long NonCriticalHalfMisses,
 			long combinedWrites, long numberOfCompulsoryMisses, long evictions, long accesses, long noOfResponsesSent, long noOfResponsesReceived,long readHalfMisses, long writeHalfMisses,
-			double avgNumEventsInMSHR, double avgNumEventsInMSHREntry) throws IOException {
+			long readFullMisses, long writeFullMisses,double avgNumEventsInMSHR, double avgNumEventsInMSHREntry) throws IOException {
 		outputFileWriter.write("\n");
 		outputFileWriter.write("\n" + name + " Requests\t=\t" + requests);
 		outputFileWriter.write("\n" + name + " Hits\t=\t" + hits);
@@ -569,6 +569,12 @@ public class Statistics {
 		outputFileWriter.write("\n" + name + " Num of Responses received\t=\t" + noOfResponsesReceived);
 		outputFileWriter.write("\n" + name + " read Half misses\t=\t" + readHalfMisses);
 		outputFileWriter.write("\n" + name + " write Half misses\t=\t" + writeHalfMisses);
+		outputFileWriter.write("\n" + name + " read Full misses\t=\t" + readFullMisses);
+		outputFileWriter.write("\n" + name + " write Full misses\t=\t" + writeFullMisses);
+		long total_read_miss = readHalfMisses + readFullMisses;
+		long total_write_miss = writeHalfMisses + writeFullMisses;
+		outputFileWriter.write("\n" +name + "total read miss = read full miss + read half miss\t=\t" + total_read_miss);
+		outputFileWriter.write("\n" +name + "total write miss = write full miss + write half miss\t=\t" +total_write_miss );
 		float hitrate = (float) hits / (float) (requests);
 		outputFileWriter.write("\n" + name + " Hit-Rate\t=\t" + hitrate);
 		halfmisses = halfmisses + CriticalHalfMisses + NonCriticalHalfMisses;
@@ -737,7 +743,7 @@ public class Statistics {
 	}
 	static void printCacheStats(Cache c) throws IOException {
 		printStatisticsForACache(c.toString(), c.noOfRequests, c.hits, c.misses, c.halfmisses,c.CriticalHalfMisses,c.NonCriticalHalfMisses, c.combinedWrites,
-				c.numberOfCompulsoryMisses, c.evictions, c.noOfAccesses,c.noOfResponsesSent,c.noOfResponsesReceived,c.readHalfMisses,c.writeHalfMisses, c.getAvgNumEventsPendingInMSHR(),
+				c.numberOfCompulsoryMisses, c.evictions, c.noOfAccesses,c.noOfResponsesSent,c.noOfResponsesReceived,c.readHalfMisses,c.writeHalfMisses, c.readFullMisses, c.writeFullMisses,c.getAvgNumEventsPendingInMSHR(),
 				c.getAvgNumEventsPendingInMSHREntry());
 		if(c.toString().equals("L1[0]") || c.toString().equals("L2[0]")||c.toString().equals("L3[0]"))
 		{
@@ -748,7 +754,7 @@ public class Statistics {
 
 	static void printConsolidatedCacheStats(String cacheName, Vector<Cache> cacheArray) throws IOException {
 		long requests = 0, hits = 0, misses = 0, halfmisses = 0, CriticalHalfMisses = 0,NonCriticalHalfMisses = 0, combinedWrites = 0, compulsoryMisses = 0,
-				evictions = 0, accesses = 0, noOfResponsesSent =0,noOfResponsesReceived=0, readHalfMisses =0, writeHalfMisses =0;
+				evictions = 0, accesses = 0, noOfResponsesSent =0,noOfResponsesReceived=0, readHalfMisses =0, writeHalfMisses =0,readFullMisses =0,writeFullMisses =0;
 
 		for (Cache c : cacheArray) {
 			requests += c.noOfRequests;
@@ -763,6 +769,8 @@ public class Statistics {
 			noOfResponsesReceived += c.noOfResponsesReceived;
 			readHalfMisses += c.readHalfMisses;
 			writeHalfMisses += c.writeHalfMisses;
+			readFullMisses += c.readFullMisses;
+			writeFullMisses += c.writeFullMisses;
 		}
 
 		int numCaches = 0;
@@ -781,7 +789,7 @@ public class Statistics {
 		avgNumEventsInMSHREntry = avgNumEventsInMSHREntry / (double) numCaches;
 
 		printStatisticsForACache(cacheName, requests, hits, misses, halfmisses, CriticalHalfMisses, NonCriticalHalfMisses,combinedWrites, compulsoryMisses,
-				evictions, accesses, noOfResponsesSent,noOfResponsesReceived,readHalfMisses, writeHalfMisses,avgNumEventsInMSHR, avgNumEventsInMSHREntry);
+				evictions, accesses, noOfResponsesSent,noOfResponsesReceived,readHalfMisses, writeHalfMisses,readFullMisses, writeFullMisses,avgNumEventsInMSHR, avgNumEventsInMSHREntry);
 	}
 
 	static void printInsWorkingSetStats() throws IOException {
