@@ -45,7 +45,7 @@ public class RenameLogic extends SimulationElement {
 	private static Map<Long, DependencyTable> dependencyTableHashMap = new HashMap<Long, DependencyTable>(config.CoreConfig.IntRegFileSize);
 	static HashMap<Integer, LinkedList<ReorderBufferEntry>> instructionMap = new HashMap<Integer,LinkedList<ReorderBufferEntry>>(config.CoreConfig.IntRegFileSize);	
 	int listSize = allInstructionsList.size();
-	public static FileWriter loadDetailsLogger; 
+	//public static FileWriter loadDetailsLogger; 
 	public long cycleCount =0;	
 
 	public RenameLogic(Core core, OutOrderExecutionEngine execEngine)
@@ -56,14 +56,14 @@ public class RenameLogic extends SimulationElement {
 		decodeBuffer = execEngine.getDecodeBuffer();
 		renameBuffer = execEngine.getRenameBuffer();
 		renameWidth = core.getRenameWidth();
-		if(config.CoreConfig.LogPerLoadSummaries==true)
+		/*if(config.CoreConfig.LogPerLoadSummaries==true)
 		{
 			try {
 				loadDetailsLogger = new FileWriter(config.CoreConfig.PerLoadSummaryFile);
 			} catch (IOException e) {
 				e.printStackTrace();
 			}
-		}
+		}*/
 	}
 	
 	public void performRename()
@@ -105,7 +105,7 @@ public class RenameLogic extends SimulationElement {
 					processDestOperand(reorderBufferEntry);
 					
 	//added for calculating dependents
-if(config.CoreConfig.LogPerLoadSummaries && (reorderBufferEntry.getInstruction().getSerialNo()>1000 && reorderBufferEntry.getInstruction().getSerialNo()<10000 ))
+/*if(config.CoreConfig.LogPerLoadSummaries && (reorderBufferEntry.getInstruction().getSerialNo()>1000 && reorderBufferEntry.getInstruction().getSerialNo()<10000 ))
 					{
 						try {
 							
@@ -119,7 +119,7 @@ if(config.CoreConfig.LogPerLoadSummaries && (reorderBufferEntry.getInstruction()
 						} catch (IOException e) {
 							e.printStackTrace();
 						}
-					}
+					}*/
 					
 					// after renaming, add the instruction to allInstructionsList.
 					//adding the ROB entry than instruction as it helps to check registers while looking for dependents.

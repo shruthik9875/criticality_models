@@ -1013,7 +1013,8 @@ public class XMLParser
 				//core.l1OracleExperiment = Boolean.parseBoolean(getImmediateString("L1OracleExperiment", criticalityElmnt));
 				core.criticalityBitVector = Boolean.parseBoolean(getImmediateString("CriticalityBitVector", criticalityElmnt));
 				core.LogPerLoadSummaries= Boolean.parseBoolean(getImmediateString("LogPerLoadSummaries", criticalityElmnt));
-				String PerLoadSummaryFile = getImmediateString("PerLoadSummaryFile", criticalityElmnt);
+				core.PerLoadSummaryFile = getImmediateString("PerLoadSummaryFile", criticalityElmnt);
+				System.out.println("@xml"+core.PerLoadSummaryFile);
 				//set Branch Predictor Parameters
 				core.branchPredictor = new BranchPredictorConfig();
 				Element predictorElmnt = (Element)(coreElmnt.getElementsByTagName("BranchPredictor").item(0));
