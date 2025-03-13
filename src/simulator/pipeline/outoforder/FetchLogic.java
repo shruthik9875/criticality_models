@@ -2,10 +2,13 @@ package pipeline.outoforder;
 
 import config.SimulationConfig;
 import config.SystemConfig;
+import config.BranchPredictorConfig.BP;
 import emulatorinterface.translator.x86.registers.Registers;
 import main.ArchitecturalComponent;
 import main.CustomObjectPool;
 import memorysystem.AddressCarryingEvent;
+import pipeline.branchpredictor.TAGESCL.TAGESCL;
+import pipeline.criticality_subsystem.GraphModel;
 import generic.Barrier;
 import generic.BarrierTable;
 import generic.Core;
@@ -35,6 +38,8 @@ public class FetchLogic extends SimulationElement {
 	
 	long serialNo;
 	long lastValidIPSeen = -1;
+	
+	public long undetectedMispredictedInstructionSerialNo;
 
 	public FetchLogic(Core core, OutOrderExecutionEngine execEngine)
 	{
@@ -53,6 +58,8 @@ public class FetchLogic extends SimulationElement {
 													};
 		
 		serialNo = 0;
+		
+		undetectedMispredictedInstructionSerialNo = -1;
 	}
 	
 	public void performFetch()
@@ -84,6 +91,9 @@ public class FetchLogic extends SimulationElement {
 
 		if(execEngine.isToStall5())
 			return;
+		
+		if(undetectedMispredictedInstructionSerialNo != -1)
+			execEngine.getReorderBuffer().stall5Count++;
 		
 		//add instructions, for whom "fetch" from iCache has completed, to fetch buffer
 		//decode stage reads from this buffer
@@ -188,7 +198,8 @@ public class FetchLogic extends SimulationElement {
 			}
 			
 			//add to iCache buffer, and issue request to iCache
-			if(!iCacheBuffer.isFull() && execEngine.getCoreMemorySystem().getiCache().isBusy(newInstruction.getCISCProgramCounter())==false)
+			if(!iCacheBuffer.isFull() && execEngine.getCoreMemorySystem().getiCache().isBusy(newInstruction.getCISCProgramCounter())==false
+					&& undetectedMispredictedInstructionSerialNo == -1)
 			{
 				iCacheBuffer.addToBuffer(inputToPipeline[inputPipeToReadNext].pollFirst());
 				newInstruction.setSerialNo(serialNo++);
@@ -222,6 +233,8 @@ public class FetchLogic extends SimulationElement {
 						{
 							System.out.println("fetch_initiated : " + GlobalClock.getCurrentTime()/core.getStepSize() + " : "  + newInstruction);
 						}
+						
+						handleMisprediction(newInstruction);
 				}
 			}
 			else
@@ -289,5 +302,136 @@ public class FetchLogic extends SimulationElement {
 		else
 			System.out.println("resuming pipeline " + this.core.getCore_number());
 		this.sleep = sleep;
+	}
+	
+	void handleMisprediction(Instruction newInstruction)
+	{
+		OperationType opType = newInstruction.getOperationType();
+		
+		//branch prediction
+		newInstruction.isMispredictedBranch = false;
+		if(opType == OperationType.branch)
+		{
+			//perform prediction
+			boolean prediction;
+			prediction = execEngine.getBranchPredictor().predict(
+					lastValidIPSeen,
+					newInstruction.isBranchTaken());
+			
+			if(prediction != newInstruction.isBranchTaken())
+			{
+				if(SimulationConfig.debugMode)
+				{
+					System.out.println("branch mispredicted : " + newInstruction.getSerialNo());
+				}
+				
+				execEngine.getReorderBuffer().mispredCount++;
+				newInstruction.isMispredictedBranch = true;
+			}	
+			this.execEngine.getBranchPredictor().incrementNumAccesses(1);
+			
+			//train predictor
+			if(core.getCoreConfig().branchPredictor.predictorMode != BP.TAGE_SC_L)
+			{
+				execEngine.getBranchPredictor().Train(
+						lastValidIPSeen,
+						newInstruction.isBranchTaken(),
+						prediction
+						);
+			}
+			else
+			{
+				((TAGESCL)execEngine.getBranchPredictor()).Train(
+						lastValidIPSeen,
+						9, //OPTYPE_JMP_DIRECT_COND,
+						newInstruction.isBranchTaken(),
+						prediction,
+						newInstruction.getBranchTargetAddress()
+						);
+			}
+			
+			this.execEngine.getBTB().GHRTrain(newInstruction.isBranchTaken());
+			this.execEngine.getBranchPredictor().incrementNumAccesses(2);
+			
+			execEngine.getReorderBuffer().branchCount++;
+		}
+		
+		//jump operation
+		if(opType == OperationType.jump)
+		{
+			long actualTarget = newInstruction.getBranchTargetAddress();					
+			long predictedTarget = this.execEngine.getBTB().BTBPredict(lastValidIPSeen);
+			
+			if(actualTarget != predictedTarget)
+			{
+				if(SimulationConfig.debugMode)
+				{
+					System.out.println("jump target mispredicted : " + newInstruction.getSerialNo());
+				}
+				
+				execEngine.getReorderBuffer().targetMispredCount++;
+				newInstruction.isMispredictedBranch = true;
+			}
+			
+			this.execEngine.getBTB().BTBTrain(lastValidIPSeen, actualTarget);
+			
+			if(core.getCoreConfig().branchPredictor.predictorMode == BP.TAGE_SC_L)
+			{
+				((TAGESCL)execEngine.getBranchPredictor()).Train(
+						lastValidIPSeen,
+						4, //OPTYPE_JMP_DIRECT_UNCOND,
+						true,
+						true,
+						newInstruction.getBranchTargetAddress()
+						);
+			}
+			execEngine.getReorderBuffer().jumpCount++;
+		}
+		
+		//predicate prediction
+		newInstruction.isMispredictedPredicate = false;
+		if(newInstruction.isPredicate())
+		{
+			//perform prediction
+			boolean prediction = execEngine.getBranchPredictor().predict(
+																lastValidIPSeen,
+																!newInstruction.isPredicateAndNotExecuted());
+			if(prediction != !newInstruction.isPredicateAndNotExecuted())
+			{	
+				if(SimulationConfig.debugMode)
+				{
+					System.out.println("predicate mispredicted : " + newInstruction.getSerialNo());
+				}
+				
+				execEngine.getReorderBuffer().predicateMispredCount++;
+				newInstruction.isMispredictedPredicate = true;
+			}
+			
+			//train predictor
+			if(core.getCoreConfig().branchPredictor.predictorMode != BP.TAGE_SC_L)
+			{
+				execEngine.getBranchPredictor().Train(
+						lastValidIPSeen,
+						!newInstruction.isPredicateAndNotExecuted(),
+						prediction
+						);
+			}
+			else
+			{
+				((TAGESCL)execEngine.getBranchPredictor()).Train(
+						lastValidIPSeen,
+						9, //OPTYPE_JMP_DIRECT_COND,
+						!newInstruction.isPredicateAndNotExecuted(),
+						prediction,
+						newInstruction.getBranchTargetAddress()
+						);
+			}
+			execEngine.getReorderBuffer().predicateCount++;
+		}
+		
+		if(newInstruction.isMispredictedBranch || newInstruction.isMispredictedPredicate)
+		{
+			undetectedMispredictedInstructionSerialNo = newInstruction.getSerialNo();
+		}
 	}
 }

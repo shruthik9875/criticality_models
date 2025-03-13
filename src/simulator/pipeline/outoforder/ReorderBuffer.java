@@ -54,8 +54,8 @@ public class ReorderBuffer extends SimulationElement{
 	int stall4Count;
 	int stall5Count;
 	int stall6Count;
-	long branchCount;
-	long mispredCount;
+	public long branchCount;
+	public long mispredCount;
 	public long predicateCount;
 	public long predicateMispredCount;
 	long jumpCount;
@@ -209,10 +209,10 @@ public class ReorderBuffer extends SimulationElement{
 		{
 			stall4Count++;
 		}
-		if(execEngine.isToStall5())
-		{
-			stall5Count++;
-		}
+//		if(execEngine.isToStall5())
+//		{
+//			stall5Count++;
+//		}
 		if(execEngine.isToStall6())
 		{
 			stall6Count++;
@@ -291,142 +291,155 @@ public class ReorderBuffer extends SimulationElement{
 				}
 				
 				//branch prediction
-				first.isMispredictedBranch = false;
+//				first.isMispredictedBranch = false;
+//				if(firstOpType == OperationType.branch)
+//				{
+//					//perform prediction
+//					boolean prediction;
+//					prediction = execEngine.getBranchPredictor().predict(
+//							lastValidIPSeen,
+//							first.getInstruction().isBranchTaken());
+//					
+//					if(prediction != first.getInstruction().isBranchTaken())
+//					{
+//						if(SimulationConfig.debugMode)
+//						{
+//							System.out.println("branch mispredicted : " + firstInstruction.getSerialNo());
+//						}
+//						
+//						anyMispredictedBranch = true;
+//						mispredCount++;
+//						first.isMispredictedBranch = true;
+//						
+//						CurrentBranchIndex = head;
+//						headIndexAtExecutionTime = first.getHeadPosition();
+//						tailIndexAtExecutionTime = first.getTailPosition();
+//						//System.out.println("inside commits"+"\t"+first.getInstruction().getSerialNo()+"\t"+first.getInstruction().getOperationType()+"\t"+CurrentBranchIndex+"\t"+headIndexAtExecutionTime);
+//						//System.out.println(CurrentBranchIndex+"\t"+headIndexAtExecutionTime);
+//						
+//						if(config.CoreConfig.graphModel == GraphModel.Srikanth_3Criteria)
+//						{
+//							RenameLogic.updateBranch(pc, prediction);
+//						}
+//					}	
+//					this.execEngine.getBranchPredictor().incrementNumAccesses(1);
+//					
+//					//train predictor
+//					if(core.getCoreConfig().branchPredictor.predictorMode != BP.TAGE_SC_L)
+//					{
+//						execEngine.getBranchPredictor().Train(
+//								lastValidIPSeen,
+//								firstInstruction.isBranchTaken(),
+//								prediction
+//								);
+//					}
+//					else
+//					{
+//						((TAGESCL)execEngine.getBranchPredictor()).Train(
+//								lastValidIPSeen,
+//								9, //OPTYPE_JMP_DIRECT_COND,
+//								firstInstruction.isBranchTaken(),
+//								prediction,
+//								firstInstruction.getBranchTargetAddress()
+//								);
+//					}
+//					
+//					this.execEngine.getBTB().GHRTrain(firstInstruction.isBranchTaken());
+//					this.execEngine.getBranchPredictor().incrementNumAccesses(2);
+//					
+//					branchCount++;
+//				}
+//				
+//				//jump operation
+//				if(firstOpType == OperationType.jump)
+//				{
+//					long actualTarget = first.getInstruction().getBranchTargetAddress();					
+//					long predictedTarget = this.execEngine.getBTB().BTBPredict(lastValidIPSeen);
+//					
+//					if(actualTarget != predictedTarget)
+//					{
+//						if(SimulationConfig.debugMode)
+//						{
+//							System.out.println("jump target mispredicted : " + firstInstruction.getSerialNo());
+//						}
+//						
+//						anyMispredictedBranch = true;
+//						targetMispredCount++;
+//						first.isMispredictedBranch = true;
+//						
+//						CurrentBranchIndex = head;
+//						headIndexAtExecutionTime = first.getHeadPosition();
+//						tailIndexAtExecutionTime = first.getTailPosition();
+//					}
+//					
+//					this.execEngine.getBTB().BTBTrain(lastValidIPSeen, actualTarget);
+//					
+//					if(core.getCoreConfig().branchPredictor.predictorMode == BP.TAGE_SC_L)
+//					{
+//						((TAGESCL)execEngine.getBranchPredictor()).Train(
+//								lastValidIPSeen,
+//								4, //OPTYPE_JMP_DIRECT_UNCOND,
+//								true,
+//								true,
+//								firstInstruction.getBranchTargetAddress()
+//								);
+//					}
+//					jumpCount++;
+//				}
+//				
+//				//predicate prediction
+//				first.isMispredictedPredicate = false;
+//				if(firstInstruction.isPredicate())
+//				{
+//					//perform prediction
+//					boolean prediction = execEngine.getBranchPredictor().predict(
+//																		lastValidIPSeen,
+//																		!first.getInstruction().isPredicateAndNotExecuted());
+//					if(prediction != !first.getInstruction().isPredicateAndNotExecuted())
+//					{	
+//						if(SimulationConfig.debugMode)
+//						{
+//							System.out.println("predicate mispredicted : " + firstInstruction.getSerialNo());
+//						}
+//						
+//						anyMispredictedBranch = true;
+//						predicateMispredCount++;
+//						
+//					}
+//					
+//					//train predictor
+//					if(core.getCoreConfig().branchPredictor.predictorMode != BP.TAGE_SC_L)
+//					{
+//						execEngine.getBranchPredictor().Train(
+//								lastValidIPSeen,
+//								!firstInstruction.isPredicateAndNotExecuted(),
+//								prediction
+//								);
+//					}
+//					else
+//					{
+//						((TAGESCL)execEngine.getBranchPredictor()).Train(
+//								lastValidIPSeen,
+//								9, //OPTYPE_JMP_DIRECT_COND,
+//								!firstInstruction.isPredicateAndNotExecuted(),
+//								prediction,
+//								firstInstruction.getBranchTargetAddress()
+//								);
+//					}
+//					predicateCount++;
+//				}
+				
+				first.isMispredictedBranch = firstInstruction.isMispredictedBranch;
+				first.isMispredictedPredicate = firstInstruction.isMispredictedPredicate;
 				if(firstOpType == OperationType.branch)
 				{
-					//perform prediction
-					boolean prediction;
-					prediction = execEngine.getBranchPredictor().predict(
-							lastValidIPSeen,
-							first.getInstruction().isBranchTaken());
-					
-					if(prediction != first.getInstruction().isBranchTaken())
+					if(firstInstruction.isMispredictedBranch)
 					{
-						if(SimulationConfig.debugMode)
-						{
-							System.out.println("branch mispredicted : " + firstInstruction.getSerialNo());
-						}
-						
-						anyMispredictedBranch = true;
-						mispredCount++;
-						first.isMispredictedBranch = true;
-						
-						CurrentBranchIndex = head;
-						headIndexAtExecutionTime = first.getHeadPosition();
-						tailIndexAtExecutionTime = first.getTailPosition();
-						//System.out.println("inside commits"+"\t"+first.getInstruction().getSerialNo()+"\t"+first.getInstruction().getOperationType()+"\t"+CurrentBranchIndex+"\t"+headIndexAtExecutionTime);
-						//System.out.println(CurrentBranchIndex+"\t"+headIndexAtExecutionTime);
-						
 						if(config.CoreConfig.graphModel == GraphModel.Srikanth_3Criteria)
 						{
-							RenameLogic.updateBranch(pc, prediction);
+							RenameLogic.updateBranch(pc, !firstInstruction.isBranchTaken());
 						}
-					}	
-					this.execEngine.getBranchPredictor().incrementNumAccesses(1);
-					
-					//train predictor
-					if(core.getCoreConfig().branchPredictor.predictorMode != BP.TAGE_SC_L)
-					{
-						execEngine.getBranchPredictor().Train(
-								lastValidIPSeen,
-								firstInstruction.isBranchTaken(),
-								prediction
-								);
 					}
-					else
-					{
-						((TAGESCL)execEngine.getBranchPredictor()).Train(
-								lastValidIPSeen,
-								9, //OPTYPE_JMP_DIRECT_COND,
-								firstInstruction.isBranchTaken(),
-								prediction,
-								firstInstruction.getBranchTargetAddress()
-								);
-					}
-					
-					this.execEngine.getBTB().GHRTrain(firstInstruction.isBranchTaken());
-					this.execEngine.getBranchPredictor().incrementNumAccesses(2);
-					
-					branchCount++;
-				}
-				
-				//jump operation
-				if(firstOpType == OperationType.jump)
-				{
-					long actualTarget = first.getInstruction().getBranchTargetAddress();					
-					long predictedTarget = this.execEngine.getBTB().BTBPredict(lastValidIPSeen);
-					
-					if(actualTarget != predictedTarget)
-					{
-						if(SimulationConfig.debugMode)
-						{
-							System.out.println("jump target mispredicted : " + firstInstruction.getSerialNo());
-						}
-						
-						anyMispredictedBranch = true;
-						targetMispredCount++;
-						first.isMispredictedBranch = true;
-						
-						CurrentBranchIndex = head;
-						headIndexAtExecutionTime = first.getHeadPosition();
-						tailIndexAtExecutionTime = first.getTailPosition();
-					}
-					
-					this.execEngine.getBTB().BTBTrain(lastValidIPSeen, actualTarget);
-					
-					if(core.getCoreConfig().branchPredictor.predictorMode == BP.TAGE_SC_L)
-					{
-						((TAGESCL)execEngine.getBranchPredictor()).Train(
-								lastValidIPSeen,
-								4, //OPTYPE_JMP_DIRECT_UNCOND,
-								true,
-								true,
-								firstInstruction.getBranchTargetAddress()
-								);
-					}
-					jumpCount++;
-				}
-				
-				//predicate prediction
-				first.isMispredictedPredicate = false;
-				if(firstInstruction.isPredicate())
-				{
-					//perform prediction
-					boolean prediction = execEngine.getBranchPredictor().predict(
-																		lastValidIPSeen,
-																		!first.getInstruction().isPredicateAndNotExecuted());
-					if(prediction != !first.getInstruction().isPredicateAndNotExecuted())
-					{	
-						if(SimulationConfig.debugMode)
-						{
-							System.out.println("predicate mispredicted : " + firstInstruction.getSerialNo());
-						}
-						
-						anyMispredictedBranch = true;
-						predicateMispredCount++;
-						
-					}
-					
-					//train predictor
-					if(core.getCoreConfig().branchPredictor.predictorMode != BP.TAGE_SC_L)
-					{
-						execEngine.getBranchPredictor().Train(
-								lastValidIPSeen,
-								!firstInstruction.isPredicateAndNotExecuted(),
-								prediction
-								);
-					}
-					else
-					{
-						((TAGESCL)execEngine.getBranchPredictor()).Train(
-								lastValidIPSeen,
-								9, //OPTYPE_JMP_DIRECT_COND,
-								!firstInstruction.isPredicateAndNotExecuted(),
-								prediction,
-								firstInstruction.getBranchTargetAddress()
-								);
-					}
-					predicateCount++;
 				}
 				
 				//Signal LSQ for committing the Instruction at the queue head
@@ -607,10 +620,10 @@ public class ReorderBuffer extends SimulationElement{
 			}
 		}
 		
-		if(anyMispredictedBranch)
-		{			
-			handleBranchMisprediction();
-		}
+//		if(anyMispredictedBranch)
+//		{			
+//			handleBranchMisprediction();
+//		}
 	}
 	
 	void retireInstructionAtHead()

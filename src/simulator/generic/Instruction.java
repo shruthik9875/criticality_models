@@ -47,6 +47,9 @@ public class Instruction implements Serializable
 	private boolean isPredicate;
 	private boolean isPredicateAndNotExecuted;
 	
+	public boolean isMispredictedBranch;
+	public boolean isMispredictedPredicate;
+	
 	public Instruction()
 	{
 		this.sourceOperand1 = null;
@@ -54,6 +57,8 @@ public class Instruction implements Serializable
 		this.destinationOperand = null;
 		isPredicate = false;
 		isPredicateAndNotExecuted = false;
+		isMispredictedBranch = false;
+		isMispredictedPredicate = false;
 	}
 	
 	public void clear()
@@ -64,6 +69,8 @@ public class Instruction implements Serializable
 		this.destinationOperand = null;
 		isPredicate = false;
 		isPredicateAndNotExecuted = false;
+		isMispredictedBranch = false;
+		isMispredictedPredicate = false;
 	}
 	
 	public Instruction(OperationType type, Operand sourceOperand1,
@@ -75,6 +82,8 @@ public class Instruction implements Serializable
 		this.destinationOperand = destinationOperand;
 		isPredicate = false;
 		isPredicateAndNotExecuted = false;
+		isMispredictedBranch = false;
+		isMispredictedPredicate = false;
 	}
 	
 	private void set(OperationType type, Operand sourceOperand1,
@@ -86,6 +95,8 @@ public class Instruction implements Serializable
 		this.destinationOperand = destinationOperand;
 		isPredicate = false;
 		isPredicateAndNotExecuted = false;
+		isMispredictedBranch = false;
+		isMispredictedPredicate = false;
 	}
 	
 //	/* our clone constructor */
@@ -137,6 +148,9 @@ public class Instruction implements Serializable
 		
 		this.isPredicate = sourceInstruction.isPredicate;
 		this.isPredicateAndNotExecuted = sourceInstruction.isPredicateAndNotExecuted;
+		
+		this.isMispredictedBranch = sourceInstruction.isMispredictedBranch;
+		this.isMispredictedPredicate = sourceInstruction.isMispredictedPredicate;
 	}
 	
 	public static Instruction getIntALUInstruction(Operand sourceOperand1, Operand sourceOperand2, Operand destinationOperand)
