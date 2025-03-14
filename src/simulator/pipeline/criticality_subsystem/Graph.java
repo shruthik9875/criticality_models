@@ -189,11 +189,11 @@ public class Graph {
 		
 		//Apportioning strategy: OracleExperiment
 		concernedCacheLatency = -1;
-		if(containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == 1)
+		if(SystemConfig.cacheLevelAtWhichOracleExperimentIsDone == 1)
 			concernedCacheLatency = (int)(containingCore.getCoreConfig().coreCacheList.get(2).readLatency);
-		if(containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == 2)
+		if(SystemConfig.cacheLevelAtWhichOracleExperimentIsDone == 2)
 			concernedCacheLatency = (int)(SystemConfig.sharedCacheConfigs.get(0).readLatency);
-		if(containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == 3)
+		if(SystemConfig.cacheLevelAtWhichOracleExperimentIsDone == 3)
 			concernedCacheLatency = SystemConfig.mainMemoryLatency;
 	}
 	
@@ -202,7 +202,7 @@ public class Graph {
 		if(containingCore.getCoreConfig().graphSnapshot)
 		{
 			slideCount++;
-			if(slideCount == 100)/*134000/*25000*/ //roughly 30M instructions when window size is 448
+			if(slideCount == 20000) //roughly 7M instructions when ROB size = 351
 			{
 				graphSnapshot();
 			}
@@ -1619,7 +1619,7 @@ public class Graph {
 			{
 				//all loads that hit at the specific cache level and have enough slack to be forced to be a miss are candidates
 				if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load
-						&& nodes[i].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
+						&& nodes[i].robEntry.cacheLevelAtWhichLoadHit == SystemConfig.cacheLevelAtWhichOracleExperimentIsDone
 						&& nodes[i].globalSlack >= concernedCacheLatency)
 				{
 					nodes[i].sumAncestorsDescendants = numLoadsInMaxLoadOutgoingPath(i) + numLoadsInMaxLoadIncomingPath(i);//nodes[i] is counted in ancestor set as well as descendant set
@@ -1643,7 +1643,7 @@ public class Graph {
 					
 					if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load
 							&& nodes[i].delayInduced == false
-							&& nodes[i].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
+							&& nodes[i].robEntry.cacheLevelAtWhichLoadHit == SystemConfig.cacheLevelAtWhichOracleExperimentIsDone
 							&& nodes[i].dynamicGlobalSlack >= concernedCacheLatency)
 					{
 						if(indexOfNodeToDelay == -1 || nodes[i].delayImpact < nodes[indexOfNodeToDelay].delayImpact)
@@ -1697,8 +1697,8 @@ public class Graph {
 		}
 		
 		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load
-				&& (containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == -1
-					|| (nodes[nodeIndex].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
+				&& (SystemConfig.cacheLevelAtWhichOracleExperimentIsDone == -1
+					|| (nodes[nodeIndex].robEntry.cacheLevelAtWhichLoadHit == SystemConfig.cacheLevelAtWhichOracleExperimentIsDone
 							&& nodes[nodeIndex].globalSlack >= concernedCacheLatency)))
 		{
 			numLoads += 1;//including the load itself
@@ -1735,8 +1735,8 @@ public class Graph {
 		}
 		
 		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load
-				&& (containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == -1
-					|| (nodes[nodeIndex].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
+				&& (SystemConfig.cacheLevelAtWhichOracleExperimentIsDone == -1
+					|| (nodes[nodeIndex].robEntry.cacheLevelAtWhichLoadHit == SystemConfig.cacheLevelAtWhichOracleExperimentIsDone
 						&& nodes[nodeIndex].globalSlack >= concernedCacheLatency)))
 		{
 			numLoads += 1;//including the load itself.
@@ -1770,8 +1770,8 @@ public class Graph {
 		}
 		
 		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load
-				&& (containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == -1
-				|| (nodes[nodeIndex].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
+				&& (SystemConfig.cacheLevelAtWhichOracleExperimentIsDone == -1
+				|| (nodes[nodeIndex].robEntry.cacheLevelAtWhichLoadHit == SystemConfig.cacheLevelAtWhichOracleExperimentIsDone
 					&& nodes[nodeIndex].globalSlack >= concernedCacheLatency))
 				&& nodes[nodeIndex].delayInduced == false)
 		{
@@ -1810,8 +1810,8 @@ public class Graph {
 		}
 		
 		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load
-				&& (containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone == -1
-				|| (nodes[nodeIndex].robEntry.cacheLevelAtWhichLoadHit == containingCore.getCoreConfig().cacheLevelAtWhichOracleExperimentIsDone
+				&& (SystemConfig.cacheLevelAtWhichOracleExperimentIsDone == -1
+				|| (nodes[nodeIndex].robEntry.cacheLevelAtWhichLoadHit == SystemConfig.cacheLevelAtWhichOracleExperimentIsDone
 					&& nodes[nodeIndex].globalSlack >= concernedCacheLatency))
 				&& nodes[nodeIndex].delayInduced == false)
 		{

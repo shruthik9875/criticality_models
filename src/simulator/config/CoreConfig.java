@@ -177,7 +177,6 @@ public class CoreConfig
 	public static GraphModel graphModel;
 	public int windowSize;
 	public ApportioningStrategy apportioningStrategy;
-	public int cacheLevelAtWhichOracleExperimentIsDone;
 	public CounterModel counterModel;
 	public int counterWidth;
 	public int numEntriesPredictorTable;

@@ -62,4 +62,6 @@ public class SystemConfig
 	//TODO
 	//have to do it here since the object is not being created in xml parser yet
 	public static MainMemoryConfig mainMemoryConfig; 
+
+	public static int cacheLevelAtWhichOracleExperimentIsDone;
 }

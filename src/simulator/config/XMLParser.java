@@ -126,6 +126,11 @@ public class XMLParser
 		Element cacheTypeElmnt = searchLibraryForItem(cacheType);
 		setCacheProperties(cacheTypeElmnt, config);
 		
+		if(config.OracleExperiment)
+		{
+			SystemConfig.cacheLevelAtWhichOracleExperimentIsDone = Integer.parseInt(config.cacheName.split("\\[")[0].split("L")[1]);
+		}
+		
 		return config;
 	}
 	
@@ -984,7 +989,6 @@ public class XMLParser
 				{
 					core.apportioningStrategy = ApportioningStrategy.OracleExperiment;
 				}
-				core.cacheLevelAtWhichOracleExperimentIsDone = 1; //TODO read from config file
 				String counterString = getImmediateString("CounterModel", criticalityElmnt);
 				if(counterString.equalsIgnoreCase("Fields"))
 				{

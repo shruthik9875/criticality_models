@@ -107,13 +107,6 @@ public class ExecutionLogic extends SimulationElement {
 			reorderBufferEntry.setWriteBackDone2(true);
 		}
 		
-		if(reorderBufferEntry.getInstruction().isMispredictedBranch || reorderBufferEntry.getInstruction().isMispredictedPredicate)
-		{
-			if(reorderBufferEntry.getInstruction().getSerialNo() != execEngine.getFetcher().undetectedMispredictedInstructionSerialNo)
-				misc.Error.showErrorAndExit("more than one mispredicted instruction in the pipeline simultaneously");
-			execEngine.getFetcher().undetectedMispredictedInstructionSerialNo = -1;
-		}
-		
 		ROB.incrementNumAccesses(1);
 		
 		if(SimulationConfig.debugMode)

@@ -100,7 +100,16 @@ public class ReorderBufferEntry {
 	public void setExecuted(boolean executed)
 	{
 		if(isExecuted == false && executed == true)
+		{
 			executionCompleteTime = GlobalClock.getCurrentTime();
+			
+			if(getInstruction().isMispredictedBranch || getInstruction().isMispredictedPredicate)
+			{
+				if(getInstruction().getSerialNo() != execEngine.getFetcher().undetectedMispredictedInstructionSerialNo)
+					misc.Error.showErrorAndExit("more than one mispredicted instruction in the pipeline simultaneously");
+				execEngine.getFetcher().undetectedMispredictedInstructionSerialNo = -1;
+			}
+		}
 		
 		isExecuted = executed;
 		
