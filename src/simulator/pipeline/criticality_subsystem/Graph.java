@@ -197,14 +197,16 @@ public class Graph {
 			concernedCacheLatency = SystemConfig.mainMemoryLatency;
 	}
 	
+	int graphSnapShotCounter = 0;
 	public void slideWindow()
 	{
 		if(containingCore.getCoreConfig().graphSnapshot)
 		{
 			slideCount++;
-			if(slideCount == 20000) //roughly 7M instructions when ROB size = 351
+			if(slideCount % 4000 == 0) //roughly 7M instructions when ROB size = 351
 			{
 				graphSnapshot();
+				System.out.println("graph printed");
 			}
 			
 		}
@@ -651,7 +653,7 @@ public class Graph {
 				//E-D edges
 				for(int i = 1; i < insertCounter - 3; i = i + 3)
 				{
-					if(nodes[i].robEntry.isMispredictedBranch)
+					if(nodes[i].robEntry.isMispredictedBranch || nodes[i].robEntry.isMispredictedPredicate)
 					{
 						edges[i][i+2] = iCacheLatency;
 					}
@@ -707,6 +709,10 @@ public class Graph {
 									))
 						{
 							edges[i][j] = (int)((nodes[i].robEntry.executionCompleteTime - nodes[i].robEntry.issueTime)/coreStepSize) - 1;
+							if(source.getInstruction().getOperationType() == OperationType.store
+								&& dest.getInstruction().getOperationType() == OperationType.load
+								&& source.getInstruction().getSourceOperand1MemValue() == dest.getInstruction().getSourceOperand1MemValue())
+								edges[i][j] = 0;
 							
 						}
 					
@@ -827,7 +833,7 @@ public class Graph {
 				{
 					for(int i = 0; i < insertCounter-1; i++)
 					{
-						if(nodes[i].robEntry.isMispredictedBranch)
+						if(nodes[i].robEntry.isMispredictedBranch || nodes[i].robEntry.isMispredictedPredicate)
 						{
 							for(int j=i; j < insertCounter-1; j++)
 							{
@@ -1404,13 +1410,13 @@ public class Graph {
 			}
 		}
 		}
-		//graphsnapshot for specific serial numbers
-		for(int i = startIndex; i < endIndex; i = i + increment)
-		{
-			if(nodes[i].robEntry.getInstruction().getSerialNo()>500 && nodes[i].robEntry.getInstruction().getSerialNo()<=1100)
-				graphSnapshot();
-			
-		}
+//		//graphsnapshot for specific serial numbers
+//		for(int i = startIndex; i < endIndex; i = i + increment)
+//		{
+//			if(nodes[i].robEntry.getInstruction().getSerialNo()>500 && nodes[i].robEntry.getInstruction().getSerialNo()<=1100)
+//				graphSnapshot();
+//			
+//		}
 	}
 	
 	void computeASAPSchedule(int nodeIndex)
@@ -1432,7 +1438,7 @@ public class Graph {
 				{
 					if(nodes[i].ASAPSchedule + edges[i][nodeIndex] > nodes[nodeIndex].ASAPSchedule)
 					{
-						nodes[nodeIndex].ASAPSchedule = nodes[i].ASAPSchedule + edges[i][nodeIndex]; 
+						nodes[nodeIndex].ASAPSchedule = nodes[i].ASAPSchedule + edges[i][nodeIndex];
 					}
 				}
 				else
@@ -1905,7 +1911,8 @@ public class Graph {
 	{
 		StringBuilder graphfilename = new StringBuilder();
 		graphfilename.append(SimulationConfig.outputFileName);
-		graphfilename.append("_graph.gv");
+		graphfilename.append("_graph" + graphSnapShotCounter + ".gv");
+		graphSnapShotCounter++;
 		
 		
 		  int s = startIndex; 
@@ -1918,8 +1925,8 @@ public class Graph {
 			
 			f.write("digraph criticality_graph {\n");
 			
-			for(int i = s; i < endIndex; i++)
-			//for(int i=0;i<windowSize;i++)
+			//for(int i = s; i < endIndex; i++)
+			for(int i=0;i<windowSize;i++)
 			{
 				for(int j = s; j < endIndex; j++)
 				//for(int j = 0; j < windowSize; j++)
@@ -1930,7 +1937,8 @@ public class Graph {
 						f.write(" -> ");
 						f.write(String.valueOf(j));
 						f.write(" [label=\"" + String.valueOf(edges[i][j]) + "\"");
-						if(nodes[i].globalSlack == 0 && nodes[j].globalSlack == 0)
+						if(nodes[i].globalSlack == 0 && nodes[j].globalSlack == 0
+								&& (nodes[i].ASAPSchedule + edges[i][j] == nodes[j].ASAPSchedule))
 						{
 							f.write(" ,style=bold, color=red");
 						}
@@ -1939,8 +1947,8 @@ public class Graph {
 				}
 			}
 			
-			for(int i = s; i < endIndex; i++)
-			//for(int i=0;i<windowSize;i++)
+			//for(int i = s; i < endIndex; i++)
+			for(int i=0;i<windowSize;i++)
 			{
 				f.write(String.valueOf(i));
 				f.write(" [label=\"");
@@ -1971,12 +1979,12 @@ public class Graph {
 				//f.write("\"");
 				//f.write(String.valueOf(nodes[i].localSlack));
 				f.write(" ");
-				f.write(String.valueOf(nodes[i].apportionedSlack));
-				f.write(" ");
-				f.write(String.valueOf(nodes[i].ancestorLoads));
-				f.write(" ");
-				f.write(String.valueOf(nodes[i].descendantLoads));
-				f.write(" ");
+				//f.write(String.valueOf(nodes[i].apportionedSlack));
+				//f.write(" ");
+				//f.write(String.valueOf(nodes[i].ancestorLoads));
+				//f.write(" ");
+				//f.write(String.valueOf(nodes[i].descendantLoads));
+				//f.write(" ");
 				f.write(String.valueOf(nodes[i].robEntry.cacheLevelAtWhichLoadHit));
 				f.write("\"");
 				if(nodes[i].globalSlack == 0)
@@ -1985,6 +1993,8 @@ public class Graph {
 					f.write(" color=yellow");
 				if(i%3 == 1 && graphModel == GraphModel.Fields)
 					f.write(" color=green");
+				if(nodes[i].robEntry.hitConvertedDueToOracleExperiment)
+					f.write(", peripheries = 3");
 				f.write("];\n");
 			}
 			
@@ -1994,124 +2004,195 @@ public class Graph {
 		} catch (IOException e) {
 			System.err.println("graph snapshot: file write error");
 		}
+		
+		StringBuilder logfilename = new StringBuilder();
+		logfilename.append(SimulationConfig.outputFileName);
+		logfilename.append("_PerInstructionLog" + (graphSnapShotCounter-1) + ".log");
+		
+		try {
+			FileWriter f = new FileWriter(logfilename.toString());
+			
+			long lastSerialNumberSeen = -1;
+			long referenceStartTime = -1;
+			s = (graphModel == GraphModel.Fields) ? 1 : 0;
+			int inc = (graphModel == GraphModel.Fields) ? 3 : 1;
+			for(int i = s; i < windowSize; i += inc)
+			{
+				ReorderBufferEntry robEntry = nodes[i].robEntry;
+				Instruction ins = robEntry.getInstruction();
+				if(ins.getSerialNo() != lastSerialNumberSeen)
+				{
+					if(referenceStartTime == -1)
+						referenceStartTime = robEntry.decodeTime; 
+					f.write(ins.getSerialNo()
+								+ "," + Long.toHexString(ins.getCISCProgramCounter())
+								+ "," + ins.getOperationType().name()
+								+ "," + robEntry.getOperand1PhyReg1()
+								+ "," + robEntry.getOperand1PhyReg2()
+								+ "," + robEntry.getOperand2PhyReg1()
+								+ "," + robEntry.getOperand2PhyReg2()
+								+ "," + robEntry.getPhysicalDestinationRegister()
+								+ "," + ins.getSourceOperand1MemValue()
+								+ "," + ins.isMispredictedBranch
+								+ "," + ins.isMispredictedPredicate
+								+ "," + ((robEntry.decodeTime - referenceStartTime) / coreStepSize)
+								+ "," + ((robEntry.operandAvailableTime - referenceStartTime) / coreStepSize)
+								+ "," + ((robEntry.issueTime - referenceStartTime) / coreStepSize)
+								+ "," + ((robEntry.issueToL1Time - referenceStartTime) / coreStepSize)
+								+ "," + ((robEntry.executionCompleteTime - referenceStartTime) / coreStepSize)
+								+ "," + ((robEntry.commitTime - referenceStartTime) / coreStepSize)
+								+ "," + nodes[i].ASAPSchedule
+								+ "," + nodes[i].globalALAPSchedule
+								+ "," + nodes[i].globalSlack
+								+ "," + robEntry.cacheLevelAtWhichLoadHit
+								+ "," + robEntry.hitConvertedDueToOracleExperiment
+								+ "\n"
+								);
+					lastSerialNumberSeen = ins.getSerialNo();
+				}
+			}
+			
+		    f.close();
+		} catch (IOException e) {
+			System.err.println("graph snapshot: file write error");
+		}
 	}*/
 	public void graphSnapshot()
 	{
-	   
+
 		StringBuilder graphfilename = new StringBuilder();
-	    graphfilename.append(SimulationConfig.outputFileName);
-	    graphfilename.append("_graph.gv");
+		graphfilename.append(SimulationConfig.outputFileName);
+		graphfilename.append("_graph" + graphSnapShotCounter + ".gv");
+		graphSnapShotCounter++;
 
-	    int s = startIndex; 
-	    if(graphModel == GraphModel.Fields) 
-	        s = s - 1;
+		int s = startIndex; 
+		if(graphModel == GraphModel.Fields) 
+			s = s - 1;
 
-	    try {
-	        FileWriter f = new FileWriter(graphfilename.toString());
+		try {
+			FileWriter f = new FileWriter(graphfilename.toString());
 
-	        f.write("digraph criticality_graph {\n");
+			f.write("digraph criticality_graph {\n");
 
-	        // Writing edges only for execute nodes
-	        for(int i = 0; i < windowSize; i++)
-	        {
-	            if (i % 3 != 1) // consider execute nodes (dispatch=0, execute=1, commit=2)
-	                continue;
-	            
-	            for(int j = 0; j < windowSize; j++)
-	            {
-	                if (j % 3 != 1 || j % 3 == 0) // e nodes edges & e-d nodes edges
-	                    continue;
+			// Writing edges only for execute nodes
+			for(int i = 0; i < windowSize; i++)
+			{
+				if (i % 3 != 1) // consider execute nodes (dispatch=0, execute=1, commit=2)
+					continue;
 
-	                if(edges[i][j] > -1)
-	                {
-	                    f.write(String.valueOf(i));
-	                    f.write(" -> ");
-	                    f.write(String.valueOf(j));
-	                    f.write(" [label=\"" + String.valueOf(edges[i][j]) + "\"");
-	                    if(nodes[i].globalSlack == 0 && nodes[j].globalSlack == 0)
-	                    {
-	                        f.write(" ,style=bold, color=red");
-	                    }
-	                    f.write("];\n");
-	                }
-	            }
-	        }
+				for(int j = 0; j < windowSize; j++)
+				{
+					if (j % 3 != 1) // e-e edges
+						continue;
 
-	        // Writing execute nodes for load and branch
-	        for(int i = 0; i < windowSize; i++)
-	        {
-	            if (i % 3 != 1 ||(i %3 ==0 && edges[i][i % 3 ]>-1)) // e nodes and d nodes if branch misprediction
-	                continue;
-	            
-	            String operationType = nodes[i].robEntry.getInstruction().getOperationType().name();
-	            int cacheHitlevel = (nodes[i].robEntry.cacheLevelAtWhichLoadHit);
-	            Boolean misPredBranch = nodes[i].robEntry.isMispredictedBranch;
-	            // Filter out LoadAGU
-	            if (operationType.equals("loadAGU"))
-	                continue;
+					if(edges[i][j] > -1)
+					{
+						f.write(String.valueOf(nodes[i].robEntry.getInstruction().getSerialNo()));
+						f.write(" -> ");
+						f.write(String.valueOf(nodes[j].robEntry.getInstruction().getSerialNo()));
+						f.write(" [label=\"" + String.valueOf(edges[i][j]) + "\"");
+						if(nodes[i].globalSlack == 0 && nodes[j].globalSlack == 0
+								&& (nodes[i].ASAPSchedule + edges[i][j] == nodes[j].ASAPSchedule))
+						{
+							f.write(" ,style=bold, color=red");
+						}
+						f.write("];\n");
+					}
+				}
+				
+//				// e-d edges
+//				if((i+2) < windowSize && edges[i][i+2] > -1)
+//				{
+//					for(int j = i+3; j < windowSize; j = j + 3)
+//					{
+//						f.write(String.valueOf(nodes[i].robEntry.getInstruction().getSerialNo()));
+//						f.write(" -> ");
+//						f.write(String.valueOf(nodes[j].robEntry.getInstruction().getSerialNo()));
+//						f.write(" [style=invis];\n");
+//					}
+//				}
+			}
 
-	            f.write(String.valueOf(i));
-	            f.write(" [");
+			// Writing execute nodes for load and branch
+			for(int i = 0; i < windowSize; i++)
+			{
+				if (i % 3 != 1)
+					continue;
 
-	            // Only print label for Load nodes
-	            if (operationType.equals("load"))
-	            {
-	                f.write("label=\"");
-	                //f.write(String.valueOf(i));
-	               // f.write(" ");
-	                f.write(String.valueOf(nodes[i].robEntry.getInstruction().getSerialNo()));
-	                f.write(" ");
-	                //f.write(String.format("0x%016X", (int)(nodes[i].robEntry.getInstruction().getCISCProgramCounter())));
-	                //f.write(" ");
-	                //f.write(nodes[i].robEntry.getInstruction().getOperationType().name());
-	               // f.write(" ");
-	                f.write(String.valueOf(nodes[i].globalSlack));
-	                f.write(" ");
-	                f.write(String.valueOf(nodes[i].robEntry.cacheLevelAtWhichLoadHit));
-	                f.write("\" ");
-	            }
-	            
-	            if (operationType.equals("branch"))
-	            {
-	                f.write("label=\"");
-	                //f.write(String.valueOf(i));
-	                //f.write(" ");
-	                f.write(String.valueOf(nodes[i].robEntry.getInstruction().getSerialNo()));
-	                f.write(" ");
-	                f.write(String.valueOf(nodes[i].robEntry.isMispredictedBranch));
-	                f.write(" ");
-	                //f.write(String.format("0x%016X", (int)(nodes[i].robEntry.getInstruction().getCISCProgramCounter())));
-	                //f.write(" ");
-	                //f.write(nodes[i].robEntry.getInstruction().getOperationType().name());
-	               // f.write(" ");
-	                //f.write(String.valueOf(nodes[i].globalSlack));
-	                //f.write(" ");
-	               // f.write(String.valueOf(nodes[i].robEntry.cacheLevelAtWhichLoadHit));
-	                f.write("\" ");
-	            }
-	            // Critical path nodes are rectangles, others are circles
-	            if (nodes[i].globalSlack == 0)
-	                f.write("shape=rectangle ");
-	            else
-	                f.write("shape=circle ");
+				String operationType = nodes[i].robEntry.getInstruction().getOperationType().name();
+				int cacheHitlevel = (nodes[i].robEntry.cacheLevelAtWhichLoadHit);
+				Boolean misPred = nodes[i].robEntry.isMispredictedBranch || nodes[i].robEntry.isMispredictedPredicate;
+//				// Filter out LoadAGU
+//				if (operationType.equals("loadAGU"))
+//					continue;
 
-	           if (operationType.equals("branch"))
-	                f.write("style=filled, fillcolor=yellow,color=magenta ");
-	            else if (operationType.equals("branch") && misPredBranch)
-	            	f.write("style=filled, fillcolor=orange,color=blue ");
-	            else if (operationType.equals("load") && cacheHitlevel==1 )
-	                f.write("color=green ");
-	            else if (operationType.equals("load") && cacheHitlevel!=1 )
-	                f.write("color=purple ");
+				f.write(String.valueOf(nodes[i].robEntry.getInstruction().getSerialNo()));
+				f.write(" [");
 
-	            f.write("];\n");
-	        }
+				// Only print label for Load nodes
+				if (operationType.equals("load"))
+				{
+					f.write("label=\"");
+					//f.write(String.valueOf(i));
+					// f.write(" ");
+					f.write(String.valueOf(nodes[i].robEntry.getInstruction().getSerialNo()));
+					f.write(" ");
+					//f.write(String.format("0x%016X", (int)(nodes[i].robEntry.getInstruction().getCISCProgramCounter())));
+					//f.write(" ");
+					//f.write(nodes[i].robEntry.getInstruction().getOperationType().name());
+					// f.write(" ");
+					f.write(String.valueOf(nodes[i].globalSlack));
+					f.write(" ");
+					f.write(String.valueOf(nodes[i].robEntry.cacheLevelAtWhichLoadHit));
+					f.write("\" ");
+				}
 
-	        f.write("}\n");
-	        f.close();
-	    } catch (IOException e) {
-	        System.err.println("graph snapshot: file write error");
-	    }
+				if (operationType.equals("branch") || operationType.equals("jump") || nodes[i].robEntry.getInstruction().isPredicate())
+				{
+					f.write("label=\"");
+					//f.write(String.valueOf(i));
+					//f.write(" ");
+					f.write(String.valueOf(nodes[i].robEntry.getInstruction().getSerialNo()));
+					f.write(" ");
+					f.write(String.valueOf(misPred));
+					f.write(" ");
+					//f.write(String.format("0x%016X", (int)(nodes[i].robEntry.getInstruction().getCISCProgramCounter())));
+					//f.write(" ");
+					//f.write(nodes[i].robEntry.getInstruction().getOperationType().name());
+					// f.write(" ");
+					//f.write(String.valueOf(nodes[i].globalSlack));
+					//f.write(" ");
+					// f.write(String.valueOf(nodes[i].robEntry.cacheLevelAtWhichLoadHit));
+					f.write("\" ");
+				}
+				// Critical path nodes are rectangles, others are circles
+				if (nodes[i].globalSlack == 0)
+					f.write("shape=rectangle ");
+				else if (nodes[i].globalSlack >= 1 && nodes[i].globalSlack < 9)
+					f.write("shape=diamond ");
+				else
+					f.write("shape=ellipse ");
+
+				if ((operationType.equals("branch") || operationType.equals("jump") || nodes[i].robEntry.getInstruction().isPredicate()) && !misPred)
+					f.write("style=filled, fillcolor=yellow,color=magenta ");
+				else if ((operationType.equals("branch") || operationType.equals("jump") || nodes[i].robEntry.getInstruction().isPredicate()) && misPred)
+					f.write("style=filled, fillcolor=orange,color=blue ");
+				else if (operationType.equals("load") && cacheHitlevel==1 )
+					f.write("style=filled, fillcolor=green ");
+				else if (operationType.equals("load") && cacheHitlevel!=1 )
+					f.write("style=filled, fillcolor=grey ");
+				
+				if(nodes[i].robEntry.hitConvertedDueToOracleExperiment)
+					f.write(", peripheries = 3");
+
+				f.write("];\n");
+			}
+
+			f.write("}\n");
+			f.close();
+		} catch (IOException e) {
+			System.err.println("graph snapshot: file write error");
+		}
 	}
 
 

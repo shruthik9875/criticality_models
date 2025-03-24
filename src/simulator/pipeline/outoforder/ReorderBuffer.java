@@ -172,7 +172,12 @@ public class ReorderBuffer extends SimulationElement{
 			newReorderBufferEntry.setOperand22Available(false);
 			newReorderBufferEntry.setOperand2Available(false);
 			newReorderBufferEntry.setIssued(false);
+			newReorderBufferEntry.decodeTime = GlobalClock.getCurrentTime();
 			newReorderBufferEntry.issueToL1Time = -1;
+			newReorderBufferEntry.operandAvailableTime = -1;
+			newReorderBufferEntry.issueTime = -1;
+			newReorderBufferEntry.executionCompleteTime = -1;
+			newReorderBufferEntry.commitTime = -1;
 			newReorderBufferEntry.setFUInstance(-1);
 			newReorderBufferEntry.setExecuted(false);
 			newReorderBufferEntry.setWriteBackDone1(false);
@@ -483,100 +488,103 @@ public class ReorderBuffer extends SimulationElement{
 					writeInstructionToDynamicTraceFile(firstInstruction, first.isMispredictedBranch, first.isMispredictedPredicate);
 				}
 				
-				if(config.CoreConfig.ToCompute == true) 
-				{
-				//criticality training
-				//if(execEngine.criticalitySubsystem.graph.isWindowFull())
-				switch(config.CoreConfig.graphModel)
-				{
-				case Fields:
-					
-				case DDG_NP:
-				case DDG_PBP:
-				case DDG_RBP:
-				case DDG_MemModel_NP:
-				case DDG_MemModel_PBP:
-				case DDG_MemModel_RBP:
-				case DDG_CacheModel_NP:
-				case DDG_CacheModel_PBP:
-				case DDG_CacheModel_RBP:
-				case DDG_MemModel_CacheModel_NP:
-				case DDG_MemModel_CacheModel_PBP:
-				case DDG_MemModel_CacheModel_RBP:
-					
-				case base_RISC_NP:
-				case base_RISC_PBP:
-				case base_RISC_RBP:
-				case base_RISC_MemModel_NP:
-				case base_RISC_MemModel_PBP:
-				case base_RISC_MemModel_RBP:
-				case base_RISC_CacheModel_NP:
-				case base_RISC_CacheModel_PBP:
-				case base_RISC_CacheModel_RBP:
-				case base_RISC_MemModel_CacheModel_NP:
-				case base_RISC_MemModel_CacheModel_PBP:
-				case base_RISC_MemModel_CacheModel_RBP:
-					
-				case FU_NP:
-				case FU_PBP:
-				case FU_RBP:
-				case FU_MemModel_NP:
-				case FU_MemModel_PBP:
-				case FU_MemModel_RBP:
-				case FU_CacheModel_NP:
-				case FU_CacheModel_PBP:
-				case FU_CacheModel_RBP:
-				case FU_MemModel_CacheModel_NP:
-				case FU_MemModel_CacheModel_PBP:
-				case FU_MemModel_CacheModel_RBP:
-				
-				{
-					if(execEngine.criticalitySubsystem.graph.isWindowFull()  )
-					{
-						
-						execEngine.criticalitySubsystem.graph.computeEdges();
-						execEngine.criticalitySubsystem.graph.computeCriticality();
-						//execEngine.criticalitySubsystem.graph.printWindow();
-						execEngine.criticalitySubsystem.train();
-						execEngine.criticalitySubsystem.graph.slideWindow();
-					}
-				}
-				case Eric_ALOLD:
-				case Eric_QOLD:
-				case Simanthika_directConsumers:
-				{
-					if(execEngine.criticalitySubsystem.graph.isWindowFull()  )
-					{
-						execEngine.criticalitySubsystem.graph.computeCriticality();
-						execEngine.criticalitySubsystem.train();
-						execEngine.criticalitySubsystem.graph.slideWindow();
-					}
-				}
-				}
 				if(firstInstruction.getCISCProgramCounter() == -1)
 					firstInstruction.setCISCProgramCounter(lastValidIPSeen);
-				//execEngine.criticalitySubsystem.graph.insert(first);
-				if (config.CoreConfig.graphModel==GraphModel.Fields ||
-						config.CoreConfig.graphModel==GraphModel.DDG_NP||config.CoreConfig.graphModel==GraphModel.DDG_PBP ||config.CoreConfig.graphModel==GraphModel.DDG_RBP||
-						config.CoreConfig.graphModel==GraphModel.DDG_MemModel_NP ||config.CoreConfig.graphModel==GraphModel.DDG_MemModel_PBP || config.CoreConfig.graphModel==GraphModel.DDG_MemModel_RBP ||
-						config.CoreConfig.graphModel==GraphModel.DDG_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.DDG_CacheModel_PBP || config.CoreConfig.graphModel==GraphModel.DDG_CacheModel_RBP ||
-						config.CoreConfig.graphModel==GraphModel.DDG_MemModel_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.DDG_MemModel_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.DDG_MemModel_CacheModel_RBP ||
-						config.CoreConfig.graphModel==GraphModel.base_RISC_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_RBP ||
-						config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_RBP ||
-						config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_RBP ||
-						config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_RBP || 		
-						config.CoreConfig.graphModel==GraphModel.FU_NP ||	config.CoreConfig.graphModel==GraphModel.FU_PBP ||config.CoreConfig.graphModel==GraphModel.FU_RBP ||	
-						config.CoreConfig.graphModel==GraphModel.FU_MemModel_NP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_PBP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_RBP ||					
-						config.CoreConfig.graphModel==GraphModel.FU_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.FU_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.FU_CacheModel_RBP 	||				
-						config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_RBP 	||				
-						
-						config.CoreConfig.graphModel==GraphModel.Eric_QOLD ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD 
-						|| config.CoreConfig.graphModel == GraphModel.Simanthika_directConsumers)
+				first.commitTime = GlobalClock.getCurrentTime();
+				
+				if(config.CoreConfig.ToCompute == true) 
 				{
-					execEngine.criticalitySubsystem.graph.insert(first);
+					//criticality training
+					//if(execEngine.criticalitySubsystem.graph.isWindowFull())
+					switch(config.CoreConfig.graphModel)
+					{
+						case Fields:
+							
+						case DDG_NP:
+						case DDG_PBP:
+						case DDG_RBP:
+						case DDG_MemModel_NP:
+						case DDG_MemModel_PBP:
+						case DDG_MemModel_RBP:
+						case DDG_CacheModel_NP:
+						case DDG_CacheModel_PBP:
+						case DDG_CacheModel_RBP:
+						case DDG_MemModel_CacheModel_NP:
+						case DDG_MemModel_CacheModel_PBP:
+						case DDG_MemModel_CacheModel_RBP:
+							
+						case base_RISC_NP:
+						case base_RISC_PBP:
+						case base_RISC_RBP:
+						case base_RISC_MemModel_NP:
+						case base_RISC_MemModel_PBP:
+						case base_RISC_MemModel_RBP:
+						case base_RISC_CacheModel_NP:
+						case base_RISC_CacheModel_PBP:
+						case base_RISC_CacheModel_RBP:
+						case base_RISC_MemModel_CacheModel_NP:
+						case base_RISC_MemModel_CacheModel_PBP:
+						case base_RISC_MemModel_CacheModel_RBP:
+							
+						case FU_NP:
+						case FU_PBP:
+						case FU_RBP:
+						case FU_MemModel_NP:
+						case FU_MemModel_PBP:
+						case FU_MemModel_RBP:
+						case FU_CacheModel_NP:
+						case FU_CacheModel_PBP:
+						case FU_CacheModel_RBP:
+						case FU_MemModel_CacheModel_NP:
+						case FU_MemModel_CacheModel_PBP:
+						case FU_MemModel_CacheModel_RBP:
+						
+						{
+							if(execEngine.criticalitySubsystem.graph.isWindowFull()  )
+							{
+								
+								execEngine.criticalitySubsystem.graph.computeEdges();
+								execEngine.criticalitySubsystem.graph.computeCriticality();
+								//execEngine.criticalitySubsystem.graph.printWindow();
+								execEngine.criticalitySubsystem.train();
+								execEngine.criticalitySubsystem.graph.slideWindow();
+							}
+						}
+						case Eric_ALOLD:
+						case Eric_QOLD:
+						case Simanthika_directConsumers:
+						{
+							if(execEngine.criticalitySubsystem.graph.isWindowFull()  )
+							{
+								execEngine.criticalitySubsystem.graph.computeCriticality();
+								execEngine.criticalitySubsystem.train();
+								execEngine.criticalitySubsystem.graph.slideWindow();
+							}
+						}
+					}
+					
+					//execEngine.criticalitySubsystem.graph.insert(first);
+					if (config.CoreConfig.graphModel==GraphModel.Fields ||
+							config.CoreConfig.graphModel==GraphModel.DDG_NP||config.CoreConfig.graphModel==GraphModel.DDG_PBP ||config.CoreConfig.graphModel==GraphModel.DDG_RBP||
+							config.CoreConfig.graphModel==GraphModel.DDG_MemModel_NP ||config.CoreConfig.graphModel==GraphModel.DDG_MemModel_PBP || config.CoreConfig.graphModel==GraphModel.DDG_MemModel_RBP ||
+							config.CoreConfig.graphModel==GraphModel.DDG_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.DDG_CacheModel_PBP || config.CoreConfig.graphModel==GraphModel.DDG_CacheModel_RBP ||
+							config.CoreConfig.graphModel==GraphModel.DDG_MemModel_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.DDG_MemModel_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.DDG_MemModel_CacheModel_RBP ||
+							config.CoreConfig.graphModel==GraphModel.base_RISC_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_RBP ||
+							config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_RBP ||
+							config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_PBP || config.CoreConfig.graphModel==GraphModel.base_RISC_CacheModel_RBP ||
+							config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_NP || config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.base_RISC_MemModel_CacheModel_RBP || 		
+							config.CoreConfig.graphModel==GraphModel.FU_NP ||	config.CoreConfig.graphModel==GraphModel.FU_PBP ||config.CoreConfig.graphModel==GraphModel.FU_RBP ||	
+							config.CoreConfig.graphModel==GraphModel.FU_MemModel_NP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_PBP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_RBP ||					
+							config.CoreConfig.graphModel==GraphModel.FU_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.FU_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.FU_CacheModel_RBP 	||				
+							config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_NP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_PBP ||config.CoreConfig.graphModel==GraphModel.FU_MemModel_CacheModel_RBP 	||				
+							
+							config.CoreConfig.graphModel==GraphModel.Eric_QOLD ||config.CoreConfig.graphModel==GraphModel.Eric_ALOLD 
+							|| config.CoreConfig.graphModel == GraphModel.Simanthika_directConsumers)
+					{
+						execEngine.criticalitySubsystem.graph.insert(first);
+					}				
 				}
 				
-				}
 				RenameLogic.deleteEntry( pc,  snum, first);
 				//System.out.println(pc +"\t"+snum +"\t"+first.getInstruction().getOperationType()); 
 				//free ROB entry
@@ -632,12 +640,15 @@ public class ReorderBuffer extends SimulationElement{
 		ROB[head].setInstruction(null);
 		ROB[head].executionCompleteTime = -1;
 		ROB[head].isMispredictedBranch = false;
+		ROB[head].isMispredictedPredicate = false;
 		ROB[head].issueTime = -1;
 		ROB[head].issueToL1Time = -1;
 		ROB[head].operandAvailableTime = -1;
 		ROB[head].headPosition = -2;
 		ROB[head].tailPosition = -2;
 		ROB[head].CPbit = 0;
+		ROB[head].cacheLevelAtWhichLoadHit = -2;
+		ROB[head].hitConvertedDueToOracleExperiment = false;
 		if(head == tail)
 		{
 			head = -1;

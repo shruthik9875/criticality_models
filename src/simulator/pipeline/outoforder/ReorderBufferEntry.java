@@ -31,13 +31,16 @@ public class ReorderBufferEntry {
 	private LSQEntry lsqEntry = null;
 	public boolean receivedValueThroughLSQForward;
 	public int cacheLevelAtWhichLoadHit;
+	public boolean hitConvertedDueToOracleExperiment;
 	
+	public long decodeTime;
 	public long issueTime;
 	public long issueToL1Time;
 	public long executionCompleteTime;
 	public boolean isMispredictedBranch;
 	public boolean isMispredictedPredicate;
 	public long operandAvailableTime;
+	public long commitTime;
 	public long headPosition;
 	public long tailPosition;
 	
@@ -58,6 +61,9 @@ public class ReorderBufferEntry {
 		tailPosition=-2;
 		
 		issueToL1Time = -1;
+		
+		cacheLevelAtWhichLoadHit = -2;
+		hitConvertedDueToOracleExperiment = false;
 	}
 	
 			
@@ -356,12 +362,17 @@ public class ReorderBufferEntry {
 		this.operand2PhyReg2 = source.operand2PhyReg2;
 		this.physicalDestinationRegister = source.physicalDestinationRegister;
 		this.FUInstance = source.FUInstance;			//which FU has been assigned
+		this.decodeTime = source.decodeTime;
 		this.issueTime = source.issueTime;
+		this.issueToL1Time = source.issueToL1Time;
 		this.executionCompleteTime = source.executionCompleteTime;
 		this.isMispredictedBranch = source.isMispredictedBranch;
+		this.isMispredictedPredicate = source.isMispredictedPredicate;
 		this.receivedValueThroughLSQForward = source.receivedValueThroughLSQForward;
 		this.cacheLevelAtWhichLoadHit = source.cacheLevelAtWhichLoadHit;
+		this.hitConvertedDueToOracleExperiment = source.hitConvertedDueToOracleExperiment;
 		this.operandAvailableTime = source.operandAvailableTime;
+		this.commitTime = source.commitTime;
 		this.headPosition = source.headPosition;
 		this.tailPosition = source.tailPosition;
 		this.CPbit = source.CPbit;

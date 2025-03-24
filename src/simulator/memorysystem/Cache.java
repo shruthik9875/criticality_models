@@ -708,6 +708,8 @@ public class Cache extends SimulationElement {
 					&& (this.AllHits == true || isPredictedCritical == false))
 			{
 				NCHitsConvertedToMisses++;
+				if(eventEntry != null)
+					eventEntry.getRobEntry().hitConvertedDueToOracleExperiment = true;
 				SendNCHitToNextLevel(addr,requestType,event);
 			}
 			else
@@ -836,7 +838,10 @@ public class Cache extends SimulationElement {
 					c = ((NucaCache)c).getBank(((NocInterface)this.getComInterface()).getId(),addr);
 				}
 				
-				responseEvent = new AddressCarryingEvent(c.getEventQueue(), 0, requestEvent.getRequestingElement(), c,
+				if(requestEvent.entry != null)
+					responseEvent = new AddressCarryingEvent(c.getEventQueue(), 0, requestEvent.getRequestingElement(), c,requestType, addr, requestEvent.entry.getPC(), requestEvent.entry, requestEvent.getsNum());
+				else
+					responseEvent = new AddressCarryingEvent(c.getEventQueue(), 0, requestEvent.getRequestingElement(), c,
 							requestType, addr);
 				
 				addEventAtLowerCache(responseEvent, c);
