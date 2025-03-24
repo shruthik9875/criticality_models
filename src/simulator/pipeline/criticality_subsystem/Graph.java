@@ -681,6 +681,23 @@ public class Graph {
 						ReorderBufferEntry dest = nodes[j].robEntry;
 						
 						if(source.getThreadID() == dest.getThreadID()
+								&& (/* register dependency */
+									(source.getPhysicalDestinationRegister() != -1 && checkRegOperandTypeMatch(source,dest))
+									|| /* memory dependency */
+									(source.getInstruction().getOperationType() == OperationType.store
+										&& dest.getInstruction().getOperationType() == OperationType.load
+										&& source.getInstruction().getSourceOperand1MemValue() == dest.getInstruction().getSourceOperand1MemValue())
+									))
+						{
+							edges[i][j] = (int)((nodes[i].robEntry.executionCompleteTime - nodes[i].robEntry.issueTime)/coreStepSize) - 1;
+							if(source.getInstruction().getOperationType() == OperationType.store
+								&& dest.getInstruction().getOperationType() == OperationType.load
+								&& source.getInstruction().getSourceOperand1MemValue() == dest.getInstruction().getSourceOperand1MemValue())
+								edges[i][j] = 0;
+							
+						}
+						
+						if(source.getThreadID() == dest.getThreadID()
 								&& (/* another instruction writing to same architectural register */
 									(source.getInstruction().getDestinationOperand() != null && dest.getInstruction().getDestinationOperand() != null)
 									&& (source.getInstruction().getDestinationOperand().isIntegerRegisterOperand() || source.getInstruction().getDestinationOperand().isFloatRegisterOperand())
@@ -697,23 +714,6 @@ public class Graph {
 									&& source.getInstruction().getSourceOperand1MemValue() == dest.getInstruction().getSourceOperand1MemValue())))
 						{
 							break;
-						}
-						
-						if(source.getThreadID() == dest.getThreadID()
-								&& (/* register dependency */
-									(source.getPhysicalDestinationRegister() != -1 && checkRegOperandTypeMatch(source,dest))
-									|| /* memory dependency */
-									(source.getInstruction().getOperationType() == OperationType.store
-										&& dest.getInstruction().getOperationType() == OperationType.load
-										&& source.getInstruction().getSourceOperand1MemValue() == dest.getInstruction().getSourceOperand1MemValue())
-									))
-						{
-							edges[i][j] = (int)((nodes[i].robEntry.executionCompleteTime - nodes[i].robEntry.issueTime)/coreStepSize) - 1;
-							if(source.getInstruction().getOperationType() == OperationType.store
-								&& dest.getInstruction().getOperationType() == OperationType.load
-								&& source.getInstruction().getSourceOperand1MemValue() == dest.getInstruction().getSourceOperand1MemValue())
-								edges[i][j] = 0;
-							
 						}
 					
 					
@@ -789,6 +789,20 @@ public class Graph {
 					{
 						ReorderBufferEntry dest = nodes[j].robEntry;
 						
+						
+						if(source.getThreadID() == dest.getThreadID()  
+								&& (/* register dependency */
+									(source.getPhysicalDestinationRegister() != -1 && checkRegOperandTypeMatch(source,dest))
+									|| /* memory dependency */
+									(source.getInstruction().getOperationType() == OperationType.store
+										&& dest.getInstruction().getOperationType() == OperationType.load
+										&& source.getInstruction().getSourceOperand1MemValue() == dest.getInstruction().getSourceOperand1MemValue())
+									))
+						{
+							edges[i][j] = 0; //edge of zero weight						
+							
+						}
+						
 						if(source.getThreadID() == dest.getThreadID()
 								&& (/* another instruction writing to same architectural register */
 									(source.getInstruction().getDestinationOperand() != null && dest.getInstruction().getDestinationOperand() != null)
@@ -806,20 +820,6 @@ public class Graph {
 									&& source.getInstruction().getSourceOperand1MemValue() == dest.getInstruction().getSourceOperand1MemValue())))
 						{
 							break;
-						}
-						
-						
-						if(source.getThreadID() == dest.getThreadID()  
-								&& (/* register dependency */
-									(source.getPhysicalDestinationRegister() != -1 && checkRegOperandTypeMatch(source,dest))
-									|| /* memory dependency */
-									(source.getInstruction().getOperationType() == OperationType.store
-										&& dest.getInstruction().getOperationType() == OperationType.load
-										&& source.getInstruction().getSourceOperand1MemValue() == dest.getInstruction().getSourceOperand1MemValue())
-									))
-						{
-							edges[i][j] = 0; //edge of zero weight						
-							
 						}
 						
 					}
