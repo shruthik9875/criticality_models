@@ -2193,6 +2193,58 @@ public class Graph {
 		} catch (IOException e) {
 			System.err.println("graph snapshot: file write error");
 		}
+		
+		StringBuilder logfilename = new StringBuilder();
+		logfilename.append(SimulationConfig.outputFileName);
+		logfilename.append("_PerInstructionLog" + (graphSnapShotCounter-1) + ".log");
+		
+		try {
+			FileWriter f = new FileWriter(logfilename.toString());
+			
+			long lastSerialNumberSeen = -1;
+			long referenceStartTime = -1;
+			s = (graphModel == GraphModel.Fields) ? 1 : 0;
+			int inc = (graphModel == GraphModel.Fields) ? 3 : 1;
+			for(int i = s; i < windowSize; i += inc)
+			{
+				ReorderBufferEntry robEntry = nodes[i].robEntry;
+				Instruction ins = robEntry.getInstruction();
+				if(ins.getSerialNo() != lastSerialNumberSeen)
+				{
+					if(referenceStartTime == -1)
+						referenceStartTime = robEntry.decodeTime; 
+					f.write(ins.getSerialNo()
+								+ "," + Long.toHexString(ins.getCISCProgramCounter())
+								+ "," + ins.getOperationType().name()
+								+ "," + robEntry.getOperand1PhyReg1()
+								+ "," + robEntry.getOperand1PhyReg2()
+								+ "," + robEntry.getOperand2PhyReg1()
+								+ "," + robEntry.getOperand2PhyReg2()
+								+ "," + robEntry.getPhysicalDestinationRegister()
+								+ "," + ins.getSourceOperand1MemValue()
+								+ "," + ins.isMispredictedBranch
+								+ "," + ins.isMispredictedPredicate
+								+ "," + ((robEntry.decodeTime - referenceStartTime) / coreStepSize)
+								+ "," + ((robEntry.operandAvailableTime - referenceStartTime) / coreStepSize)
+								+ "," + ((robEntry.issueTime - referenceStartTime) / coreStepSize)
+								+ "," + ((robEntry.issueToL1Time - referenceStartTime) / coreStepSize)
+								+ "," + ((robEntry.executionCompleteTime - referenceStartTime) / coreStepSize)
+								+ "," + ((robEntry.commitTime - referenceStartTime) / coreStepSize)
+								+ "," + nodes[i].ASAPSchedule
+								+ "," + nodes[i].globalALAPSchedule
+								+ "," + nodes[i].globalSlack
+								+ "," + robEntry.cacheLevelAtWhichLoadHit
+								+ "," + robEntry.hitConvertedDueToOracleExperiment
+								+ "\n"
+								);
+					lastSerialNumberSeen = ins.getSerialNo();
+				}
+			}
+			
+		    f.close();
+		} catch (IOException e) {
+			System.err.println("graph snapshot: file write error");
+		}
 	}
 
 
