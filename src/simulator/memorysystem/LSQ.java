@@ -164,12 +164,19 @@ public class LSQ extends SimulationElement
 		while(true)
 		{
 			LSQEntry tmpEntry = lsqueue[tmpIndex];
+			
+			if(tmpEntry.isRemoved())
+				misc.Error.showErrorAndExit("load resolve reaching invalid LSQ entries");
+			
 			if (tmpEntry.getType() == LSQEntry.LSQEntryType.STORE)
 			{
 				if (tmpEntry.getAddr() == entry.getAddr())
 				{
 					if (tmpEntry.isValid())
 					{
+						if(tmpEntry.getserialNum() >= entry.getserialNum())
+							misc.Error.showErrorAndExit("later store forwarding to earlier load");
+						
 						// Successfully forwarded the value
 						entry.setForwarded(true);
 						//Printing loads which are resolved through Load_Resolved in LSQ
@@ -213,14 +220,21 @@ public class LSQ extends SimulationElement
 
 	protected void storeResolve(int index, LSQEntry entry)
 	{
+		
 		if (!entry.isValid())
 			misc.Error.showErrorAndExit(" 02 Invalid entry forwarded");
+		
+		if(index == tail)
+			return;
 
 		int sindex = incrementQ(index);
 
 		while (true)
 		{
 			LSQEntry tmpEntry = lsqueue[sindex];
+			
+			if(tmpEntry.isRemoved())
+				misc.Error.showErrorAndExit("store resolve reaching invalid LSQ entries");
 
 			if (tmpEntry.getType() == LSQEntry.LSQEntryType.LOAD)
 			{
@@ -228,6 +242,9 @@ public class LSQ extends SimulationElement
 				{
 					if (tmpEntry.isValid() && !tmpEntry.isForwarded())
 					{
+						if(entry.getserialNum() >= tmpEntry.getserialNum())
+							misc.Error.showErrorAndExit("later store forwarding to earlier load");
+						
 						tmpEntry.setForwarded(true);
 //Printing loads which are resolved through Store_Resolved in LSQ
 						
