@@ -1171,8 +1171,6 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 		
 		if(rootEntry.pos != tail && (rootEntry.getPhysicalDestinationRegister() != -1 || rootEntry.getInstruction().getOperationType() == OperationType.store))
 		{
-			OperandType destOpndType = rootEntry.getInstruction().getDestinationOperand().getOperandType();
-			int destOpndValue = (int) rootEntry.getInstruction().getDestinationOperand().getValue();
 			for(int i = (rootEntry.pos + 1)%MaxROBSize; ; i = (i + 1)%MaxROBSize)
 			{
 				if(isEntry1PotentialParentOfEntry2(rootEntry, ROB[i]))
@@ -1180,9 +1178,10 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 					int i_graphDepth = computeGraphDepth(ROB[i]);
 					graphDepth = (graphDepth >= i_graphDepth)?graphDepth : i_graphDepth;
 				}
-				if(ROB[i].getInstruction().getDestinationOperand() != null
-						&& ROB[i].getInstruction().getDestinationOperand().getOperandType() == destOpndType
-						&& ROB[i].getInstruction().getDestinationOperand().getValue() == destOpndValue)
+				if(rootEntry.getInstruction().getDestinationOperand() != null
+						&& ROB[i].getInstruction().getDestinationOperand() != null
+						&& ROB[i].getInstruction().getDestinationOperand().getOperandType() == rootEntry.getInstruction().getDestinationOperand().getOperandType()
+						&& ROB[i].getInstruction().getDestinationOperand().getValue() == (int) rootEntry.getInstruction().getDestinationOperand().getValue())
 				{
 					break;
 				}
@@ -1220,8 +1219,6 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 		
 		if(rootEntry.pos != tail && (rootEntry.getPhysicalDestinationRegister() != -1 || rootEntry.getInstruction().getOperationType() == OperationType.store))
 		{
-			OperandType destOpndType = rootEntry.getInstruction().getDestinationOperand().getOperandType();
-			int destOpndValue = (int) rootEntry.getInstruction().getDestinationOperand().getValue();
 			for(int i = (rootEntry.pos + 1)%MaxROBSize; ; i = (i + 1)%MaxROBSize)
 			{
 				if(isEntry1PotentialParentOfEntry2(rootEntry, ROB[i]))
@@ -1230,9 +1227,10 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 					if(i_retval)
 						return true;
 				}
-				if(ROB[i].getInstruction().getDestinationOperand() != null
-						&& ROB[i].getInstruction().getDestinationOperand().getOperandType() == destOpndType
-						&& ROB[i].getInstruction().getDestinationOperand().getValue() == destOpndValue)
+				if(rootEntry.getInstruction().getDestinationOperand() != null
+						&& ROB[i].getInstruction().getDestinationOperand() != null
+						&& ROB[i].getInstruction().getDestinationOperand().getOperandType() == rootEntry.getInstruction().getDestinationOperand().getOperandType()
+						&& ROB[i].getInstruction().getDestinationOperand().getValue() == (int) rootEntry.getInstruction().getDestinationOperand().getValue())
 				{
 					break;
 				}
@@ -1258,8 +1256,6 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 			return (1);
 		
 		int instCtr = 0;
-		OperandType destOpndType = source.getInstruction().getDestinationOperand().getOperandType();
-		int destOpndValue = (int) source.getInstruction().getDestinationOperand().getValue();
 		for(int i = (source.pos + 1)%MaxROBSize; ; i = (i + 1)%MaxROBSize)
 		{
 			if(ROB[i].IWAddTime >= startTime && ROB[i].IWAddTime <= endTime)
@@ -1269,9 +1265,10 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 					instCtr = instCtr + numDependentInstsAddedToIWInTimeWindow(ROB[i], startTime, endTime); //possibility of double counting, if same descendant is reachable by two paths
 				}
 			}
-			if(ROB[i].getInstruction().getDestinationOperand() != null
-					&& ROB[i].getInstruction().getDestinationOperand().getOperandType() == destOpndType
-					&& ROB[i].getInstruction().getDestinationOperand().getValue() == destOpndValue)
+			if(source.getInstruction().getDestinationOperand() != null
+					&& ROB[i].getInstruction().getDestinationOperand() != null
+					&& ROB[i].getInstruction().getDestinationOperand().getOperandType() == source.getInstruction().getDestinationOperand().getOperandType()
+					&& ROB[i].getInstruction().getDestinationOperand().getValue() == (int) source.getInstruction().getDestinationOperand().getValue())
 			{
 				break;
 			}
@@ -1296,17 +1293,16 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 			return 0;
 		
 		int instCtr = 0;
-		OperandType destOpndType = source.getInstruction().getDestinationOperand().getOperandType();
-		int destOpndValue = (int) source.getInstruction().getDestinationOperand().getValue();
 		for(int i = (source.pos + 1)%MaxROBSize; ; i = (i + 1)%MaxROBSize)
 		{
 			if(isEntry1PotentialParentOfEntry2(source, ROB[i]))
 			{
 					instCtr = instCtr + 1;
 			}
-			if(ROB[i].getInstruction().getDestinationOperand() != null
-					&& ROB[i].getInstruction().getDestinationOperand().getOperandType() == destOpndType
-					&& ROB[i].getInstruction().getDestinationOperand().getValue() == destOpndValue)
+			if(source.getInstruction().getDestinationOperand() != null
+					&& ROB[i].getInstruction().getDestinationOperand() != null
+					&& ROB[i].getInstruction().getDestinationOperand().getOperandType() == source.getInstruction().getDestinationOperand().getOperandType()
+					&& ROB[i].getInstruction().getDestinationOperand().getValue() == (int) source.getInstruction().getDestinationOperand().getValue())
 			{
 				break;
 			}
@@ -1341,41 +1337,47 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 		}
 		if(entry1.getInstruction().getSerialNo() >= entry2.getInstruction().getSerialNo())
 			return false;
-	
-		OperandType destOpndType = entry1.getInstruction().getDestinationOperand().getOperandType();
-		int destOpndValue = (int) entry1.getInstruction().getDestinationOperand().getValue();
 		
-		if((entry2.getInstruction().getSourceOperand1() != null
-				&& entry2.getInstruction().getSourceOperand1().getOperandType() == destOpndType
-				&& entry2.getInstruction().getSourceOperand1().getValue() == destOpndValue)
-			|| (entry2.getInstruction().getSourceOperand1() != null
-					&& entry2.getInstruction().getSourceOperand1().getOperandType() == OperandType.memory
-					&& entry2.getInstruction().getSourceOperand1().getMemoryLocationFirstOperand() != null
-					&& entry2.getInstruction().getSourceOperand1().getMemoryLocationFirstOperand().getOperandType() == destOpndType
-					&& entry2.getInstruction().getSourceOperand1().getMemoryLocationFirstOperand().getValue() == destOpndValue)
-			|| (entry2.getInstruction().getSourceOperand1() != null
-					&& entry2.getInstruction().getSourceOperand1().getOperandType() == OperandType.memory
-					&& entry2.getInstruction().getSourceOperand1().getMemoryLocationSecondOperand() != null
-					&& entry2.getInstruction().getSourceOperand1().getMemoryLocationSecondOperand().getOperandType() == destOpndType
-					&& entry2.getInstruction().getSourceOperand1().getMemoryLocationSecondOperand().getValue() == destOpndValue)
-			|| (entry2.getInstruction().getSourceOperand2() != null
-					&& entry2.getInstruction().getSourceOperand2().getOperandType() == destOpndType
-					&& entry2.getInstruction().getSourceOperand2().getValue() == destOpndValue)
-			|| (entry2.getInstruction().getSourceOperand2() != null
-					&& entry2.getInstruction().getSourceOperand2().getOperandType() == OperandType.memory
-					&& entry2.getInstruction().getSourceOperand2().getMemoryLocationFirstOperand() != null
-					&& entry2.getInstruction().getSourceOperand2().getMemoryLocationFirstOperand().getOperandType() == destOpndType
-					&& entry2.getInstruction().getSourceOperand2().getMemoryLocationFirstOperand().getValue() == destOpndValue)
-			|| (entry2.getInstruction().getSourceOperand2() != null
-					&& entry2.getInstruction().getSourceOperand2().getOperandType() == OperandType.memory
-					&& entry2.getInstruction().getSourceOperand2().getMemoryLocationSecondOperand() != null
-					&& entry2.getInstruction().getSourceOperand2().getMemoryLocationSecondOperand().getOperandType() == destOpndType
-					&& entry2.getInstruction().getSourceOperand2().getMemoryLocationSecondOperand().getValue() == destOpndValue)
-			|| (entry1.getInstruction().getOperationType() == OperationType.store
-					&& entry2.getInstruction().getOperationType() == OperationType.load
-					&& entry1.getInstruction().getSourceOperand1MemValue() == entry2.getInstruction().getSourceOperand1MemValue()))
+		if(entry1.getInstruction().getOperationType() == OperationType.store)
 		{
-			return true;
+			if(entry2.getInstruction().getOperationType() == OperationType.load
+					&& entry1.getInstruction().getSourceOperand1MemValue() == entry2.getInstruction().getSourceOperand1MemValue())
+				return true;
+		}
+		else if(entry1.getInstruction() != null && entry1.getInstruction().getDestinationOperand() != null)
+		{
+			OperandType destOpndType = entry1.getInstruction().getDestinationOperand().getOperandType();
+			int destOpndValue = (int) entry1.getInstruction().getDestinationOperand().getValue();
+		
+			if((entry2.getInstruction().getSourceOperand1() != null
+					&& entry2.getInstruction().getSourceOperand1().getOperandType() == destOpndType
+					&& entry2.getInstruction().getSourceOperand1().getValue() == destOpndValue)
+				|| (entry2.getInstruction().getSourceOperand1() != null
+						&& entry2.getInstruction().getSourceOperand1().getOperandType() == OperandType.memory
+						&& entry2.getInstruction().getSourceOperand1().getMemoryLocationFirstOperand() != null
+						&& entry2.getInstruction().getSourceOperand1().getMemoryLocationFirstOperand().getOperandType() == destOpndType
+						&& entry2.getInstruction().getSourceOperand1().getMemoryLocationFirstOperand().getValue() == destOpndValue)
+				|| (entry2.getInstruction().getSourceOperand1() != null
+						&& entry2.getInstruction().getSourceOperand1().getOperandType() == OperandType.memory
+						&& entry2.getInstruction().getSourceOperand1().getMemoryLocationSecondOperand() != null
+						&& entry2.getInstruction().getSourceOperand1().getMemoryLocationSecondOperand().getOperandType() == destOpndType
+						&& entry2.getInstruction().getSourceOperand1().getMemoryLocationSecondOperand().getValue() == destOpndValue)
+				|| (entry2.getInstruction().getSourceOperand2() != null
+						&& entry2.getInstruction().getSourceOperand2().getOperandType() == destOpndType
+						&& entry2.getInstruction().getSourceOperand2().getValue() == destOpndValue)
+				|| (entry2.getInstruction().getSourceOperand2() != null
+						&& entry2.getInstruction().getSourceOperand2().getOperandType() == OperandType.memory
+						&& entry2.getInstruction().getSourceOperand2().getMemoryLocationFirstOperand() != null
+						&& entry2.getInstruction().getSourceOperand2().getMemoryLocationFirstOperand().getOperandType() == destOpndType
+						&& entry2.getInstruction().getSourceOperand2().getMemoryLocationFirstOperand().getValue() == destOpndValue)
+				|| (entry2.getInstruction().getSourceOperand2() != null
+						&& entry2.getInstruction().getSourceOperand2().getOperandType() == OperandType.memory
+						&& entry2.getInstruction().getSourceOperand2().getMemoryLocationSecondOperand() != null
+						&& entry2.getInstruction().getSourceOperand2().getMemoryLocationSecondOperand().getOperandType() == destOpndType
+						&& entry2.getInstruction().getSourceOperand2().getMemoryLocationSecondOperand().getValue() == destOpndValue))
+			{
+				return true;
+			}
 		}
 		
 		return false;

@@ -749,10 +749,13 @@ public class Cache extends SimulationElement {
 					&& requestType == RequestType.Cache_Read
 					&& (this.AllHits == true || isPredictedCritical == false))
 			{
-				NCHitsConvertedToMisses++;
-				if(eventEntry != null)
-					eventEntry.getRobEntry().hitConvertedDueToOracleExperiment = true;
-				SendNCHitToNextLevel(addr,requestType,event);
+				if(eventEntry.isForwarded() == false)
+				{
+					NCHitsConvertedToMisses++;
+					if(eventEntry != null)
+						eventEntry.getRobEntry().hitConvertedDueToOracleExperiment = true;
+					SendNCHitToNextLevel(addr,requestType,event);
+				}
 			}
 			else
 			{
