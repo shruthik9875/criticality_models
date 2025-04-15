@@ -64,7 +64,7 @@ public class WriteBackLogic extends SimulationElement {
 				 */
 				if(buffer[i].getInstruction().getOperationType() == OperationType.load)
 				{
-					WakeUpLogic.wakeUpLogic(core, buffer[i].getInstruction().getDestinationOperand().getOperandType(), buffer[i].getPhysicalDestinationRegister(), buffer[i].getThreadID(), (buffer[i].pos + 1)%ROB.MaxROBSize);
+					WakeUpLogic.wakeUpLogic(core, buffer[i].getInstruction().getDestinationOperand().getOperandType(), buffer[i].getPhysicalDestinationRegister(), buffer[i].getThreadID(), (buffer[i].pos + 1)%ROB.MaxROBSize, buffer[i]);
 				}
 				
 				

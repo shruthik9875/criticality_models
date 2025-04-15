@@ -22,6 +22,53 @@ public class CriticalitySubsystem {
 				containingCore.getCoreConfig().windowSize,
 				containingCore);
 		
+		if(containingCore.getCoreConfig().graphModel == GraphModel.Srinivasan_1998_2
+				|| containingCore.getCoreConfig().graphModel == GraphModel.Srinivasan_1998_3)
+		{
+			containingCore.getCoreConfig().counterModel = CounterModel.Srinivasan_1998;
+			containingCore.getCoreConfig().numEntriesPredictorTable = 4096;
+			containingCore.getCoreConfig().counterWidth = -1;
+			containingCore.getCoreConfig().counterThreshold = -1;
+			containingCore.getCoreConfig().incrementby = -1;
+			containingCore.getCoreConfig().decrementby = -1;
+		}
+			
+		if(containingCore.getCoreConfig().graphModel == GraphModel.Srinivasan_2001)
+		{
+			containingCore.getCoreConfig().counterModel = CounterModel.Srinivasan_2001;
+			containingCore.getCoreConfig().numEntriesPredictorTable = 4096;
+			containingCore.getCoreConfig().counterWidth = 2;
+			containingCore.getCoreConfig().counterThreshold = 2;
+			containingCore.getCoreConfig().incrementby = 1;
+			containingCore.getCoreConfig().decrementby = 1;
+		}
+		
+		if(containingCore.getCoreConfig().graphModel == GraphModel.Tune_2001_1
+				|| containingCore.getCoreConfig().graphModel == GraphModel.Tune_2001_2
+				|| containingCore.getCoreConfig().graphModel == GraphModel.Tune_2001_3
+				|| containingCore.getCoreConfig().graphModel == GraphModel.Tune_2001_4
+				|| containingCore.getCoreConfig().graphModel == GraphModel.Tune_2001_5
+				|| containingCore.getCoreConfig().graphModel == GraphModel.Fisk_1999_1
+				|| containingCore.getCoreConfig().graphModel == GraphModel.Fisk_1999_2)
+		{
+			containingCore.getCoreConfig().counterModel = CounterModel.Fields;
+			containingCore.getCoreConfig().numEntriesPredictorTable = 16384;
+			containingCore.getCoreConfig().counterWidth = 6;
+			containingCore.getCoreConfig().counterThreshold = 8;
+			containingCore.getCoreConfig().incrementby = 8;
+			containingCore.getCoreConfig().decrementby = 1;
+		}
+		
+		if(containingCore.getCoreConfig().graphModel == GraphModel.Samantika_2009)
+		{
+			containingCore.getCoreConfig().counterModel = CounterModel.Samantika_2009;
+			containingCore.getCoreConfig().numEntriesPredictorTable = 1024;
+			containingCore.getCoreConfig().counterWidth = 2;
+			containingCore.getCoreConfig().counterThreshold = 2;
+			containingCore.getCoreConfig().incrementby = 1;
+			containingCore.getCoreConfig().decrementby = 1;
+		}
+		
 		this.localSlackPredictorTable = new PredictorTable[250]; //localSlackPredictorTable[i] tells us if a particular PC has a local slack >= i
 		this.globalSlackPredictorTable = new PredictorTable[250];
 		this.apportionedSlackPredictorTable = new PredictorTable[250];

@@ -27,6 +27,7 @@ import config.EnergyConfig;
 
 import memorysystem.LSQEntry.LSQEntryType;
 import pipeline.outoforder.OutOrderCoreMemorySystem;
+import pipeline.outoforder.OutOrderExecutionEngine;
 import pipeline.outoforder.ReorderBuffer;
 import pipeline.outoforder.ReorderBufferEntry;
 import generic.GlobalClock;
@@ -680,6 +681,58 @@ committed
 			}
 			//incrementNumAccesses(1);
 		}
+	}
+	
+	public boolean isOldestLoad(LSQEntry entry)
+	{
+		if(head == -1 || entry.isRemoved() || entry.getRobEntry() == null || entry.getRobEntry().getInstruction() == null || entry.getRobEntry().getInstruction().getSerialNo() != entry.serialNum)
+			return false;
+		
+		for(int i = head; ; i = (i+1)%lsqSize)
+		{
+			LSQEntry tmpEntry = lsqueue[i];
+			if(tmpEntry.serialNum == entry.serialNum)
+				return true;
+			
+			if(tmpEntry.getType() == LSQEntryType.LOAD)
+				return false;
+			
+			if(i == tail)
+				break;
+		}
+		
+		return false;
+	}
+	
+	public boolean predict_Srinivasan1998_2_3(LSQEntry entry)
+	{
+		int predictedGraphDepthOfGivenEntry = ((OutOrderExecutionEngine)containingMemSys.core.getExecEngine()).criticalitySubsystem.criticalityPredictorTable.predict(entry.getPC());
+		int maxPredictedGraphDepth = -1;
+		
+		if(head == -1)
+			misc.Error.showErrorAndExit("a load has reached the cache, but LSQ is empty");
+		
+		int sindex = head;
+		while (true)
+		{
+			LSQEntry tmpEntry = lsqueue[sindex];
+			
+			if(tmpEntry.isRemoved() == false && tmpEntry.getType() == LSQEntryType.LOAD)
+			{
+				int sindex_predictedGraphDepth = ((OutOrderExecutionEngine)containingMemSys.core.getExecEngine()).criticalitySubsystem.criticalityPredictorTable.predict(tmpEntry.getPC());
+				maxPredictedGraphDepth = (maxPredictedGraphDepth >= sindex_predictedGraphDepth) ? maxPredictedGraphDepth : sindex_predictedGraphDepth; 
+			}
+			
+			if(sindex == tail)
+				break;
+			
+			sindex = incrementQ(sindex);
+		}
+		
+		if(predictedGraphDepthOfGivenEntry >= maxPredictedGraphDepth)
+			return true;
+		else
+			return false;
 	}
 
 	void incrementNumAccesses(int incrementBy)

@@ -34,6 +34,7 @@ public class ReorderBufferEntry {
 	public boolean hitConvertedDueToOracleExperiment;
 	
 	public long decodeTime;
+	public long IWAddTime;
 	public long issueTime;
 	public long issueToL1Time;
 	public long executionCompleteTime;
@@ -46,6 +47,8 @@ public class ReorderBufferEntry {
 	
 	public int CPbit =0;
 	int pos;
+	
+	public boolean Tune2001_mark;
 	
 	
 	OutOrderExecutionEngine execEngine;
@@ -363,6 +366,7 @@ public class ReorderBufferEntry {
 		this.physicalDestinationRegister = source.physicalDestinationRegister;
 		this.FUInstance = source.FUInstance;			//which FU has been assigned
 		this.decodeTime = source.decodeTime;
+		this.IWAddTime = source.IWAddTime;
 		this.issueTime = source.issueTime;
 		this.issueToL1Time = source.issueToL1Time;
 		this.executionCompleteTime = source.executionCompleteTime;

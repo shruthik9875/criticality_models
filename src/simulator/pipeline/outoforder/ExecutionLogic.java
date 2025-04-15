@@ -125,7 +125,8 @@ public class ExecutionLogic extends SimulationElement {
 									reorderBufferEntry.getInstruction().getDestinationOperand().getOperandType(),
 									reorderBufferEntry.getPhysicalDestinationRegister(),
 									reorderBufferEntry.getThreadID(),
-									(reorderBufferEntry.pos + 1)%ROB.MaxROBSize);
+									(reorderBufferEntry.pos + 1)%ROB.MaxROBSize,
+									reorderBufferEntry);
 		}
 	}
 	

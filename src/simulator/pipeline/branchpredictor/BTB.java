@@ -11,6 +11,7 @@ public class BTB {
 
 	int PCMask;
 	int takenMask;
+	int takenMaskBits;
     
     public BTB(int PCBits, int GHRBits)
     {
@@ -43,6 +44,7 @@ public class BTB {
     		BTB = new long[(1 << (this.PCBits+this.GHRBits))];
     		takenMask = (1 << (this.GHRBits-1));
     	}
+    	takenMaskBits = (int)(Math.log(takenMask)/Math.log(2));
     }
 
     public void GHRTrain(boolean taken)
@@ -78,5 +80,17 @@ public class BTB {
     		index = (GHR << PCBits) | (int)((programCounter & (long)PCMask));
     	}
     	return index;
+    }
+    
+    public int getMostRecentNBitsOfGHR(int n)
+    {
+    	int ret_val = 0;
+    	int tmp_ghr = GHR;
+    	for(int i = 0; i < n; i++)
+    	{
+    		ret_val = (ret_val << 1) + ((tmp_ghr & takenMask) >> (takenMaskBits));
+    		tmp_ghr = tmp_ghr << 1;
+    	}
+    	return ret_val;
     }
 }

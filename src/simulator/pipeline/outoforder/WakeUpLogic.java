@@ -1,10 +1,13 @@
 package pipeline.outoforder;
 
+import config.CoreConfig;
 import generic.Core;
+import generic.GlobalClock;
 import generic.Instruction;
 import generic.Operand;
 import generic.OperandType;
 import generic.OperationType;
+import pipeline.criticality_subsystem.GraphModel;
 
 public class WakeUpLogic {
 	
@@ -21,7 +24,12 @@ public class WakeUpLogic {
 	 * threadID is applicable only if opndType is machine specific register
 	 */
 	
-	static public void wakeUpLogic(Core core, OperandType opndType, int physicalRegister, int threadID, int startIndex)
+	//for Tune 2001 variant 4
+	static long timeOfLastWakeup;
+	static ReorderBufferEntry ROBEntryWithMaxWakeups;
+	static int maxNumWokenUp;
+	
+	static public void wakeUpLogic(Core core, OperandType opndType, int physicalRegister, int threadID, int startIndex, ReorderBufferEntry sourceROBEntry)
 	{
 		OutOrderExecutionEngine execEngine = (OutOrderExecutionEngine)core.getExecEngine();
 		ReorderBufferEntry ROBEntry;
@@ -44,6 +52,8 @@ public class WakeUpLogic {
 			i = ROB.head;
 		}
 		
+		int numWokenUp = 0;
+		int numFullyWokenUp = 0;
 		while(ROBEntries[i].isValid() && ctr < ROB.MaxROBSize)
 		{
 			ctr++;
@@ -144,6 +154,9 @@ public class WakeUpLogic {
 			if(IWEntryUpdated == true)
 			{
 				execEngine.getInstructionWindow().incrementNumAccesses(1);
+				numWokenUp++;
+				if(ROBEntry.isOperand1Available() && ROBEntry.isOperand2Available())
+					numFullyWokenUp++;
 			}
 			
 			if(ROBEntry.getPhysicalDestinationRegister() == physicalRegister &&
@@ -176,6 +189,35 @@ public class WakeUpLogic {
 		else if(opndType == OperandType.vectorRegister)
 		{
 			execEngine.getVectorRenameTable().setValueValid(true, physicalRegister);
+		}
+		
+		if(CoreConfig.graphModel == GraphModel.Tune_2001_4)
+		{
+			if(GlobalClock.getCurrentTime() > timeOfLastWakeup)
+			{
+				if(ROBEntryWithMaxWakeups != null)
+					ROBEntryWithMaxWakeups.Tune2001_mark = true;
+				maxNumWokenUp = numWokenUp;
+				if(numWokenUp > 0)
+					ROBEntryWithMaxWakeups = sourceROBEntry;
+				else
+					ROBEntryWithMaxWakeups = null;
+				timeOfLastWakeup = GlobalClock.getCurrentTime();
+			}
+			else
+			{				
+				if(numWokenUp > maxNumWokenUp)
+				{
+					ROBEntryWithMaxWakeups = sourceROBEntry;
+					maxNumWokenUp = numWokenUp;
+				}
+			}
+		}
+		
+		if(CoreConfig.graphModel == GraphModel.Tune_2001_5)
+		{
+			if(numFullyWokenUp >= 3)
+				sourceROBEntry.Tune2001_mark = true;
 		}
 	}
 

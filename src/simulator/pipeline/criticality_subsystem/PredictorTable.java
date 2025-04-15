@@ -2,6 +2,8 @@ package pipeline.criticality_subsystem;
 
 import java.util.Random;
 
+import main.ArchitecturalComponent;
+
 public class PredictorTable {
 
 	CounterModel counterModel;
@@ -13,6 +15,7 @@ public class PredictorTable {
 	int incrementby;
 	int decrementby;
 	Random randGenerator;
+	int dependantCountTable[];
 	
 	public PredictorTable(CounterModel counterModel, int numEntries, int counterWidth, int counterThreshold, int incrementby, int decrementby)
 	{
@@ -26,6 +29,8 @@ public class PredictorTable {
 		this.incrementby=incrementby;
 		this.decrementby=decrementby;
 		table = new int[numEntries];
+		if(counterModel == CounterModel.Samantika_2009)
+			dependantCountTable = new int[numEntries];
 	}
 	
 	public int getNumEntries() {
@@ -94,6 +99,64 @@ public class PredictorTable {
 			}
 			break;
 		}
+		
+		case Srinivasan_2001:
+		{
+			//int index = ((int)(PC%1024)) + (ArchitecturalComponent.getCore(0).getExecEngine().getBTB().getMostRecentNBitsOfGHR(2) << 10);
+			int index = ((int)(PC%4096));
+			if(increment)
+			{
+				if(table[index] < maxCounterValue)
+					table[index]++;
+			}
+			else
+			{
+				if(table[index] > 0)
+					table[index]--;
+			}
+			break;
+		}
+		default:
+		{
+			misc.Error.showErrorAndExit("train(long, boolean) not defined for CounterModel " + counterModel);
+			break;
+		}
+		}
+	}
+	
+	public void train(long PC, int value)
+	{
+		switch(counterModel)
+		{		
+		case Srinivasan_1998:
+		{
+			//int index = ((int)(PC%1024)) + (ArchitecturalComponent.getCore(0).getExecEngine().getBTB().getMostRecentNBitsOfGHR(2) << 10);
+			int index = ((int)(PC%4096));
+			table[index] = value;
+			break;
+		}
+		case Samantika_2009:
+		{
+			int index = (int)(PC%1024);
+			int curValue = dependantCountTable[index];
+			if(((curValue - 2) >= value) || (curValue <= (value - 2)))
+			{
+				if(table[index] > 0)
+					table[index]--;
+			}
+			else
+			{
+				if(table[index] < maxCounterValue)
+					table[index]++;
+			}
+			dependantCountTable[index] = value;
+			break;
+		}
+		default:
+		{
+			misc.Error.showErrorAndExit("train(long, int) not defined for CounterModel " + counterModel);
+			break;
+		}
 		}
 	}
 	
@@ -120,6 +183,37 @@ public class PredictorTable {
 		case Probabilistic:
 		{
 			return table[(int)(PC%numEntries)];
+		}
+		
+		case Srinivasan_1998:
+		{
+			//int index = ((int)(PC%1024)) + (ArchitecturalComponent.getCore(0).getExecEngine().getBTB().getMostRecentNBitsOfGHR(2) << 10);
+			int index = ((int)(PC%4096));
+			return table[index];
+		}
+		
+		case Srinivasan_2001:
+		{
+			//int index = ((int)(PC%1024)) + (ArchitecturalComponent.getCore(0).getExecEngine().getBTB().getMostRecentNBitsOfGHR(2) << 10);
+			int index = ((int)(PC%4096));
+			if(table[index] >= counterThreshold)
+				return 1;
+			else
+				return 0;
+		}
+		
+		case Samantika_2009:
+		{
+			int index = ((int)(PC%1024));
+			if(table[index] >= counterThreshold)
+			{
+				if(dependantCountTable[index] >= 4)
+					return 1;
+				else
+					return 0;
+			}
+			else
+				return 1;
 		}
 		}
 		

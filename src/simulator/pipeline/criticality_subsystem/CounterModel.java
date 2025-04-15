@@ -4,6 +4,9 @@ public enum CounterModel {
 	
 	Fields,
 	UpDown,
-	Probabilistic
+	Probabilistic,
+	Srinivasan_1998,
+	Srinivasan_2001,
+	Samantika_2009
 
 }

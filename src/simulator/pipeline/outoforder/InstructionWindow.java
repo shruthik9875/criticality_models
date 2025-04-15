@@ -67,6 +67,7 @@ public class InstructionWindow extends SimulationElement {
 		newEntry.setIWTime(GlobalClock.getCurrentTime());
 
 		ROBEntry.setAssociatedIWEntry(newEntry);
+		ROBEntry.IWAddTime = GlobalClock.getCurrentTime();
 		
 		incrementNumAccesses(1);
 		

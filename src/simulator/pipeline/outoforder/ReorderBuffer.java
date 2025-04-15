@@ -5,6 +5,7 @@ import generic.Event;
 import generic.EventQueue;
 import generic.GlobalClock;
 import generic.Instruction;
+import generic.OperandType;
 import generic.OperationType;
 import generic.PinPointsProcessing;
 import generic.PortType;
@@ -73,6 +74,9 @@ public class ReorderBuffer extends SimulationElement{
 	public BufferedWriter bw;
 	public FileWriter fw;
 	
+	public long numInstructionsCommittedInLastEpoch;
+	public long timeOfLastEpochCounterReset;
+	
 	public ReorderBuffer(Core _core, OutOrderExecutionEngine execEngine)
 	{
 		super(PortType.Unlimited, -1, -1, -1, -1);
@@ -137,6 +141,9 @@ public class ReorderBuffer extends SimulationElement{
             	misc.Error.showErrorAndExit(e.getMessage());
 	        }
 		}
+		
+		numInstructionsCommittedInLastEpoch = 0;
+		timeOfLastEpochCounterReset = 0;
 	}
 	
 	//creates a  new ROB entry, initialises it, and returns it
@@ -173,6 +180,7 @@ public class ReorderBuffer extends SimulationElement{
 			newReorderBufferEntry.setOperand2Available(false);
 			newReorderBufferEntry.setIssued(false);
 			newReorderBufferEntry.decodeTime = GlobalClock.getCurrentTime();
+			newReorderBufferEntry.IWAddTime = -1;
 			newReorderBufferEntry.issueToL1Time = -1;
 			newReorderBufferEntry.operandAvailableTime = -1;
 			newReorderBufferEntry.issueTime = -1;
@@ -185,6 +193,7 @@ public class ReorderBuffer extends SimulationElement{
 			newReorderBufferEntry.setAssociatedIWEntry(null);
 			newReorderBufferEntry.receivedValueThroughLSQForward = false;
 			newReorderBufferEntry.cacheLevelAtWhichLoadHit = -1;
+			newReorderBufferEntry.Tune2001_mark = false;
 			
 			newReorderBufferEntry.setValid(true);
 			
@@ -223,15 +232,21 @@ public class ReorderBuffer extends SimulationElement{
 			stall6Count++;
 		}
 		
-		if(execEngine.isToStall5() == true /*pipeline stalled due to branch mis-prediction*/)
-		{
-			return;
-		}
+//		if(execEngine.isToStall5() == true /*pipeline stalled due to branch mis-prediction*/)
+//		{
+//			return;
+//		}
 		
 		boolean anyMispredictedBranch = false;
 		headIndexAtExecutionTime = -1;
 		tailIndexAtExecutionTime = -1;
 		CurrentBranchIndex = -1;
+		
+		if(config.CoreConfig.graphModel == GraphModel.Tune_2001_3)
+		{
+			if(head != -1)
+				ROB[head].Tune2001_mark = true;
+		}
 		
 		for(int no_insts = 0; no_insts < retireWidth; no_insts++)
 		{
@@ -561,6 +576,8 @@ public class ReorderBuffer extends SimulationElement{
 								execEngine.criticalitySubsystem.graph.slideWindow();
 							}
 						}
+						
+						default: break;
 					}
 					
 					//execEngine.criticalitySubsystem.graph.insert(first);
@@ -582,7 +599,51 @@ public class ReorderBuffer extends SimulationElement{
 							|| config.CoreConfig.graphModel == GraphModel.Simanthika_directConsumers)
 					{
 						execEngine.criticalitySubsystem.graph.insert(first);
-					}				
+					}		
+					
+					if (config.CoreConfig.graphModel == GraphModel.Srinivasan_1998_2
+							|| config.CoreConfig.graphModel == GraphModel.Srinivasan_1998_3)
+					{
+						train_Srinivasan1998_2_3(first);
+					}		
+					
+					if (config.CoreConfig.graphModel == GraphModel.Srinivasan_2001)
+					{
+						train_Srinivasan2001(first);
+					}
+					
+					if (config.CoreConfig.graphModel == GraphModel.Tune_2001_1
+							|| config.CoreConfig.graphModel == GraphModel.Tune_2001_2
+							|| config.CoreConfig.graphModel == GraphModel.Tune_2001_3
+							|| config.CoreConfig.graphModel == GraphModel.Tune_2001_4
+							|| config.CoreConfig.graphModel == GraphModel.Tune_2001_5)
+					{
+						execEngine.criticalitySubsystem.criticalityPredictorTable.train(first.getInstruction().getCISCProgramCounter(), first.Tune2001_mark);
+					}
+					
+					if (config.CoreConfig.graphModel == GraphModel.Fisk_1999_1)
+					{
+						if(first.getInstruction().getOperationType() == OperationType.load
+								&& (first.cacheLevelAtWhichLoadHit == 6 || first.cacheLevelAtWhichLoadHit == 1))
+							execEngine.criticalitySubsystem.criticalityPredictorTable.train(first.getInstruction().getCISCProgramCounter(), false);
+					}
+					
+					if (config.CoreConfig.graphModel == GraphModel.Fisk_1999_2)
+					{
+						train_Fisk1999_2(first);
+					}
+					
+					if (config.CoreConfig.graphModel == GraphModel.Samantika_2009)
+					{
+						if(GlobalClock.getCurrentTime() - (100000 * core.getStepSize()) >= timeOfLastEpochCounterReset)
+						{
+							timeOfLastEpochCounterReset = GlobalClock.getCurrentTime() - core.getStepSize();
+							numInstructionsCommittedInLastEpoch = 0;
+						}
+						numInstructionsCommittedInLastEpoch++;
+						
+						train_Samantika2009(first);
+					}
 				}
 				
 				RenameLogic.deleteEntry( pc,  snum, first);
@@ -595,7 +656,7 @@ public class ReorderBuffer extends SimulationElement{
 				if(core.getCoreConfig().periodicReset == true
 						&& core.getNoOfInstructionsExecuted()%core.getCoreConfig().resetPeriod==0)
 					execEngine.criticalitySubsystem.clear(core.getCoreConfig().numEntriesPredictorTable);
-				
+								
 				if(core.getNoOfInstructionsExecuted()%1000000==0)
 				{					
 					System.out.println(core.getNoOfInstructionsExecuted()/1000000 + " 1m done on " + core.getCore_number());
@@ -641,6 +702,7 @@ public class ReorderBuffer extends SimulationElement{
 		ROB[head].executionCompleteTime = -1;
 		ROB[head].isMispredictedBranch = false;
 		ROB[head].isMispredictedPredicate = false;
+		ROB[head].IWAddTime = -1;
 		ROB[head].issueTime = -1;
 		ROB[head].issueToL1Time = -1;
 		ROB[head].operandAvailableTime = -1;
@@ -649,6 +711,12 @@ public class ReorderBuffer extends SimulationElement{
 		ROB[head].CPbit = 0;
 		ROB[head].cacheLevelAtWhichLoadHit = -2;
 		ROB[head].hitConvertedDueToOracleExperiment = false;
+		if(ROB[head].getLsqEntry() != null)
+		{
+			ROB[head].getLsqEntry().setRobEntry(null);
+			ROB[head].setLsqEntry(null);
+		}
+		ROB[head].Tune2001_mark = false;
 		if(head == tail)
 		{
 			head = -1;
@@ -1032,5 +1100,284 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 			}
 		}
 		
+	}
+	
+	void train_Srinivasan1998_2_3(ReorderBufferEntry entryBeingCommitted)
+	{
+		if(entryBeingCommitted.getInstruction().getOperationType() == OperationType.load)
+		{
+			int graphDepth = computeGraphDepth(entryBeingCommitted);
+			execEngine.criticalitySubsystem.criticalityPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), graphDepth);
+		}
+	}
+	
+	void train_Srinivasan2001(ReorderBufferEntry entryBeingCommitted)
+	{
+		if(entryBeingCommitted.getInstruction().getOperationType() == OperationType.load)
+		{
+			boolean isCritical = doesDependentGraphContainMispredictedBranchOrLoadThatMissesAtL1(entryBeingCommitted);
+			if(isCritical == false)
+			{
+				int numberOfInstructionsIssuedInWindow = 0;
+				for(int i = head; ; i = (i+1)%MaxROBSize)
+				{
+					if(ROB[i].issueTime - entryBeingCommitted.issueTime <= 8 * core.getStepSize())
+						numberOfInstructionsIssuedInWindow++;
+					
+					if(i == tail)
+						break;
+				}
+				if(numberOfInstructionsIssuedInWindow < 16)
+					isCritical = true;
+			}
+			execEngine.criticalitySubsystem.criticalityPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), isCritical);
+		}
+	}
+	
+	void train_Fisk1999_2(ReorderBufferEntry entryBeingCommitted)
+	{
+		if(entryBeingCommitted.getInstruction().getOperationType() == OperationType.load)
+		{
+			if(entryBeingCommitted.cacheLevelAtWhichLoadHit == 6 || entryBeingCommitted.cacheLevelAtWhichLoadHit == 1)
+			{
+				execEngine.criticalitySubsystem.criticalityPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), false);
+			}
+			else
+			{
+				long L1MissAtTime = entryBeingCommitted.issueToL1Time + 5 * core.getStepSize(); //5 is the latency of L1
+				long executionCompletionAtTime = entryBeingCommitted.executionCompleteTime;
+				int instCtr = numDependentInstsAddedToIWInTimeWindow(entryBeingCommitted, L1MissAtTime, executionCompletionAtTime) - 1; //-1 required because entryBeingCommitted is also counted in instCtr
+				
+				if(instCtr >= 1)
+					execEngine.criticalitySubsystem.criticalityPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), true);
+			}
+		}
+	}
+	
+	void train_Samantika2009(ReorderBufferEntry entryBeingCommitted)
+	{
+		if(((float)numInstructionsCommittedInLastEpoch) / (GlobalClock.getCurrentTime() % (core.getStepSize() * 100000)) >= 4.0)
+			return;
+		
+		if(entryBeingCommitted.getInstruction().getOperationType() == OperationType.load)
+		{
+			execEngine.criticalitySubsystem.criticalityPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), numOneHopDependants(entryBeingCommitted));
+		}
+	}
+	
+	int computeGraphDepth(ReorderBufferEntry rootEntry)
+	{
+		int graphDepth = 0;
+		
+		if(rootEntry.pos != tail && (rootEntry.getPhysicalDestinationRegister() != -1 || rootEntry.getInstruction().getOperationType() == OperationType.store))
+		{
+			OperandType destOpndType = rootEntry.getInstruction().getDestinationOperand().getOperandType();
+			int destOpndValue = (int) rootEntry.getInstruction().getDestinationOperand().getValue();
+			for(int i = (rootEntry.pos + 1)%MaxROBSize; ; i = (i + 1)%MaxROBSize)
+			{
+				if(isEntry1PotentialParentOfEntry2(rootEntry, ROB[i]))
+				{
+					int i_graphDepth = computeGraphDepth(ROB[i]);
+					graphDepth = (graphDepth >= i_graphDepth)?graphDepth : i_graphDepth;
+				}
+				if(ROB[i].getInstruction().getDestinationOperand() != null
+						&& ROB[i].getInstruction().getDestinationOperand().getOperandType() == destOpndType
+						&& ROB[i].getInstruction().getDestinationOperand().getValue() == destOpndValue)
+				{
+					break;
+				}
+				if(rootEntry.getInstruction().getOperationType() == OperationType.store
+						&& ROB[i].getInstruction().getOperationType() == OperationType.store
+						&& rootEntry.getInstruction().getSourceOperand1MemValue() == ROB[i].getInstruction().getSourceOperand1MemValue())
+				{
+					break;
+				}
+				if(ROB[i].pos == tail)
+				{
+					break;
+				}
+			}
+		}
+		
+		if(config.CoreConfig.graphModel == GraphModel.Srinivasan_1998_2)
+		{
+			long execT = (rootEntry.executionCompleteTime < 0) ? GlobalClock.getCurrentTime() : rootEntry.executionCompleteTime;
+			long issueT = (rootEntry.issueTime < 0) ? GlobalClock.getCurrentTime() : rootEntry.issueTime;
+			graphDepth = graphDepth + ((int)(execT - issueT));
+		}
+		else if(config.CoreConfig.graphModel == GraphModel.Srinivasan_1998_3)
+			graphDepth = graphDepth + 1;
+		return graphDepth;
+	}
+	
+	boolean doesDependentGraphContainMispredictedBranchOrLoadThatMissesAtL1(ReorderBufferEntry rootEntry)
+	{
+		if(rootEntry.getInstruction().isMispredictedBranch
+				|| (rootEntry.getInstruction().getOperationType() == OperationType.load
+						&& rootEntry.cacheLevelAtWhichLoadHit != 6
+						&& rootEntry.cacheLevelAtWhichLoadHit != 1))
+			return true;
+		
+		if(rootEntry.pos != tail && (rootEntry.getPhysicalDestinationRegister() != -1 || rootEntry.getInstruction().getOperationType() == OperationType.store))
+		{
+			OperandType destOpndType = rootEntry.getInstruction().getDestinationOperand().getOperandType();
+			int destOpndValue = (int) rootEntry.getInstruction().getDestinationOperand().getValue();
+			for(int i = (rootEntry.pos + 1)%MaxROBSize; ; i = (i + 1)%MaxROBSize)
+			{
+				if(isEntry1PotentialParentOfEntry2(rootEntry, ROB[i]))
+				{
+					boolean i_retval = doesDependentGraphContainMispredictedBranchOrLoadThatMissesAtL1(ROB[i]);
+					if(i_retval)
+						return true;
+				}
+				if(ROB[i].getInstruction().getDestinationOperand() != null
+						&& ROB[i].getInstruction().getDestinationOperand().getOperandType() == destOpndType
+						&& ROB[i].getInstruction().getDestinationOperand().getValue() == destOpndValue)
+				{
+					break;
+				}
+				if(rootEntry.getInstruction().getOperationType() == OperationType.store
+						&& ROB[i].getInstruction().getOperationType() == OperationType.store
+						&& rootEntry.getInstruction().getSourceOperand1MemValue() == ROB[i].getInstruction().getSourceOperand1MemValue())
+				{
+					break;
+				}
+				if(ROB[i].pos == tail)
+				{
+					break;
+				}
+			}
+		}
+		
+		return false;
+	}
+	
+	int numDependentInstsAddedToIWInTimeWindow(ReorderBufferEntry source, long startTime, long endTime)
+	{
+		if((source.getInstruction().getDestinationOperand() == null && source.getInstruction().getOperationType() != OperationType.store) || source.pos == tail)
+			return (1);
+		
+		int instCtr = 0;
+		OperandType destOpndType = source.getInstruction().getDestinationOperand().getOperandType();
+		int destOpndValue = (int) source.getInstruction().getDestinationOperand().getValue();
+		for(int i = (source.pos + 1)%MaxROBSize; ; i = (i + 1)%MaxROBSize)
+		{
+			if(ROB[i].IWAddTime >= startTime && ROB[i].IWAddTime <= endTime)
+			{
+				if(isEntry1PotentialParentOfEntry2(source, ROB[i]))
+				{
+					instCtr = instCtr + numDependentInstsAddedToIWInTimeWindow(ROB[i], startTime, endTime); //possibility of double counting, if same descendant is reachable by two paths
+				}
+			}
+			if(ROB[i].getInstruction().getDestinationOperand() != null
+					&& ROB[i].getInstruction().getDestinationOperand().getOperandType() == destOpndType
+					&& ROB[i].getInstruction().getDestinationOperand().getValue() == destOpndValue)
+			{
+				break;
+			}
+			if(source.getInstruction().getOperationType() == OperationType.store
+					&& ROB[i].getInstruction().getOperationType() == OperationType.store
+					&& source.getInstruction().getSourceOperand1MemValue() == ROB[i].getInstruction().getSourceOperand1MemValue())
+			{
+				break;
+			}
+			if(ROB[i].pos == tail)
+			{
+				break;
+			}
+		}
+		
+		return (instCtr + 1);
+	}
+	
+	int numOneHopDependants(ReorderBufferEntry source)
+	{
+		if((source.getInstruction().getDestinationOperand() == null && source.getInstruction().getOperationType() != OperationType.store) || source.pos == tail)
+			return 0;
+		
+		int instCtr = 0;
+		OperandType destOpndType = source.getInstruction().getDestinationOperand().getOperandType();
+		int destOpndValue = (int) source.getInstruction().getDestinationOperand().getValue();
+		for(int i = (source.pos + 1)%MaxROBSize; ; i = (i + 1)%MaxROBSize)
+		{
+			if(isEntry1PotentialParentOfEntry2(source, ROB[i]))
+			{
+					instCtr = instCtr + 1;
+			}
+			if(ROB[i].getInstruction().getDestinationOperand() != null
+					&& ROB[i].getInstruction().getDestinationOperand().getOperandType() == destOpndType
+					&& ROB[i].getInstruction().getDestinationOperand().getValue() == destOpndValue)
+			{
+				break;
+			}
+			if(source.getInstruction().getOperationType() == OperationType.store
+					&& ROB[i].getInstruction().getOperationType() == OperationType.store
+					&& source.getInstruction().getSourceOperand1MemValue() == ROB[i].getInstruction().getSourceOperand1MemValue())
+			{
+				break;
+			}
+			if(ROB[i].pos == tail)
+			{
+				break;
+			}
+		}
+		
+		return (instCtr);
+	}
+	
+	public boolean isEntry1PotentialParentOfEntry2(ReorderBufferEntry entry1, ReorderBufferEntry entry2)
+	{
+		if(entry1.isValid() == false || entry2.isValid() == false)
+		{
+			misc.Error.showErrorAndExit("parent check on invalid ROB entries");
+		}
+		if(entry1.pos == tail)
+		{
+			return false;
+		}
+		if(entry1.getPhysicalDestinationRegister() == -1 && entry1.getInstruction().getOperationType() != OperationType.store)
+		{
+			return false;
+		}
+		if(entry1.getInstruction().getSerialNo() >= entry2.getInstruction().getSerialNo())
+			return false;
+	
+		OperandType destOpndType = entry1.getInstruction().getDestinationOperand().getOperandType();
+		int destOpndValue = (int) entry1.getInstruction().getDestinationOperand().getValue();
+		
+		if((entry2.getInstruction().getSourceOperand1() != null
+				&& entry2.getInstruction().getSourceOperand1().getOperandType() == destOpndType
+				&& entry2.getInstruction().getSourceOperand1().getValue() == destOpndValue)
+			|| (entry2.getInstruction().getSourceOperand1() != null
+					&& entry2.getInstruction().getSourceOperand1().getOperandType() == OperandType.memory
+					&& entry2.getInstruction().getSourceOperand1().getMemoryLocationFirstOperand() != null
+					&& entry2.getInstruction().getSourceOperand1().getMemoryLocationFirstOperand().getOperandType() == destOpndType
+					&& entry2.getInstruction().getSourceOperand1().getMemoryLocationFirstOperand().getValue() == destOpndValue)
+			|| (entry2.getInstruction().getSourceOperand1() != null
+					&& entry2.getInstruction().getSourceOperand1().getOperandType() == OperandType.memory
+					&& entry2.getInstruction().getSourceOperand1().getMemoryLocationSecondOperand() != null
+					&& entry2.getInstruction().getSourceOperand1().getMemoryLocationSecondOperand().getOperandType() == destOpndType
+					&& entry2.getInstruction().getSourceOperand1().getMemoryLocationSecondOperand().getValue() == destOpndValue)
+			|| (entry2.getInstruction().getSourceOperand2() != null
+					&& entry2.getInstruction().getSourceOperand2().getOperandType() == destOpndType
+					&& entry2.getInstruction().getSourceOperand2().getValue() == destOpndValue)
+			|| (entry2.getInstruction().getSourceOperand2() != null
+					&& entry2.getInstruction().getSourceOperand2().getOperandType() == OperandType.memory
+					&& entry2.getInstruction().getSourceOperand2().getMemoryLocationFirstOperand() != null
+					&& entry2.getInstruction().getSourceOperand2().getMemoryLocationFirstOperand().getOperandType() == destOpndType
+					&& entry2.getInstruction().getSourceOperand2().getMemoryLocationFirstOperand().getValue() == destOpndValue)
+			|| (entry2.getInstruction().getSourceOperand2() != null
+					&& entry2.getInstruction().getSourceOperand2().getOperandType() == OperandType.memory
+					&& entry2.getInstruction().getSourceOperand2().getMemoryLocationSecondOperand() != null
+					&& entry2.getInstruction().getSourceOperand2().getMemoryLocationSecondOperand().getOperandType() == destOpndType
+					&& entry2.getInstruction().getSourceOperand2().getMemoryLocationSecondOperand().getValue() == destOpndValue)
+			|| (entry1.getInstruction().getOperationType() == OperationType.store
+					&& entry2.getInstruction().getOperationType() == OperationType.load
+					&& entry1.getInstruction().getSourceOperand1MemValue() == entry2.getInstruction().getSourceOperand1MemValue()))
+		{
+			return true;
+		}
+		
+		return false;
 	}
 }

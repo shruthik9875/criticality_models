@@ -24,6 +24,7 @@ import generic.Core;
 import generic.Event;
 import generic.EventQueue;
 import generic.GlobalClock;
+import generic.OperationType;
 import generic.RequestType;
 import generic.SimulationElement;
 import java.util.HashSet;
@@ -626,6 +627,47 @@ public class Cache extends SimulationElement {
 			long curr_PC = event.getPC();
 			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
 		}
+		
+		if(config.CoreConfig.graphModel == GraphModel.Srinivasan_1998_1)
+		{
+			if(event.getEntry() != null)
+				whetherPredictedCritical = containingExecEngine.getCoreMemorySystem().getLsqueue().isOldestLoad(event.getEntry());
+		}
+		
+		if(config.CoreConfig.graphModel == GraphModel.Srinivasan_1998_2 || config.CoreConfig.graphModel == GraphModel.Srinivasan_1998_3)
+		{
+			if(event.getEntry() != null)
+				whetherPredictedCritical = containingExecEngine.getCoreMemorySystem().getLsqueue().predict_Srinivasan1998_2_3(event.getEntry());
+		}
+		
+		if(config.CoreConfig.graphModel==GraphModel.Srinivasan_2001
+				|| config.CoreConfig.graphModel==GraphModel.Tune_2001_1
+				|| config.CoreConfig.graphModel==GraphModel.Tune_2001_2
+				|| config.CoreConfig.graphModel==GraphModel.Tune_2001_3
+				|| config.CoreConfig.graphModel==GraphModel.Tune_2001_4
+				|| config.CoreConfig.graphModel==GraphModel.Tune_2001_5
+				|| config.CoreConfig.graphModel==GraphModel.Fisk_1999_1
+				|| config.CoreConfig.graphModel==GraphModel.Fisk_1999_2)
+		{
+			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(event.getPC())==1?true:false;
+		}
+		
+		if(config.CoreConfig.graphModel==GraphModel.Samantika_2009)
+		{
+			if(((float)containingExecEngine.getReorderBuffer().numInstructionsCommittedInLastEpoch) / (GlobalClock.getCurrentTime() % (ArchitecturalComponent.getCore(0).getStepSize() * 100000)) >= 4.0)
+				whetherPredictedCritical = false;
+			else
+				whetherPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(event.getPC())==1?true:false;
+		}
+		
+//		if(this.isL1cache()
+//				&& event.getEntry() != null
+//				&& event.getEntry().getRobEntry() != null
+//				&& event.getEntry().getRobEntry().getInstruction().getSerialNo() > 900000 && event.getEntry().getRobEntry().getInstruction().getSerialNo() < 900100)
+//		{
+//			System.out.println(event.getEntry().getRobEntry().getInstruction().getSerialNo() + "\t" + event.getPC() + "\t" + whetherPredictedCritical);
+//		}
+		
 		return whetherPredictedCritical;
 		
 	}
@@ -665,17 +707,17 @@ public class Cache extends SimulationElement {
 				
 				if(this.isL1cache())
 				{
-					if(eventEntry != null)
+					if(eventEntry != null && eventEntry.getRobEntry() != null)
 						eventEntry.getRobEntry().cacheLevelAtWhichLoadHit = 1;
 				}
 				else if(this == ArchitecturalComponent.getCore(0).getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0))
 				{
-					if(eventEntry != null)
+					if(eventEntry != null && eventEntry.getRobEntry() != null)
 						eventEntry.getRobEntry().cacheLevelAtWhichLoadHit = 2;
 				}
 				else if(this == ArchitecturalComponent.getCore(0).getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getNextLevelCache(0))
 				{
-					if(eventEntry != null)
+					if(eventEntry != null && eventEntry.getRobEntry() != null)
 						eventEntry.getRobEntry().cacheLevelAtWhichLoadHit = 3;
 				}
 			}
@@ -1038,6 +1080,8 @@ public class Cache extends SimulationElement {
 			switch(event.getRequestType()) {
 				case Cache_Read: {
 					sendAcknowledgement(event);
+					if(this.isL1cache() && CoreConfig.graphModel == GraphModel.Fisk_1999_1)
+						((OutOrderExecutionEngine) containingMemSys.core.getExecEngine()).getSelector().train_Fisk1999_1(event.getPC());
 //					if(this.cacheName.contains("L1"))
 //					{
 //						System.out.println("process read miss : " + event.serializationID);

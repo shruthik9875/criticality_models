@@ -967,6 +967,54 @@ public class XMLParser
 				{
 					core.graphModel = GraphModel.Eric_ALOLD;
 				}
+				else if(graphModelString.endsWith("Srinivasan_1998_1"))
+				{
+					core.graphModel = GraphModel.Srinivasan_1998_1;
+				}
+				else if(graphModelString.endsWith("Srinivasan_1998_2"))
+				{
+					core.graphModel = GraphModel.Srinivasan_1998_2;
+				}
+				else if(graphModelString.endsWith("Srinivasan_1998_3"))
+				{
+					core.graphModel = GraphModel.Srinivasan_1998_3;
+				}
+				else if(graphModelString.endsWith("Srinivasan_2001"))
+				{
+					core.graphModel = GraphModel.Srinivasan_2001;
+				}
+				else if(graphModelString.endsWith("Tune_2001_1"))
+				{
+					core.graphModel = GraphModel.Tune_2001_1;
+				}
+				else if(graphModelString.endsWith("Tune_2001_2"))
+				{
+					core.graphModel = GraphModel.Tune_2001_2;
+				}
+				else if(graphModelString.endsWith("Tune_2001_3"))
+				{
+					core.graphModel = GraphModel.Tune_2001_3;
+				}
+				else if(graphModelString.endsWith("Tune_2001_4"))
+				{
+					core.graphModel = GraphModel.Tune_2001_4;
+				}
+				else if(graphModelString.endsWith("Tune_2001_5"))
+				{
+					core.graphModel = GraphModel.Tune_2001_5;
+				}
+				else if(graphModelString.endsWith("Fisk_1999_1"))
+				{
+					core.graphModel = GraphModel.Fisk_1999_1;
+				}
+				else if(graphModelString.endsWith("Fisk_1999_2"))
+				{
+					core.graphModel = GraphModel.Fisk_1999_2;
+				}
+				else if(graphModelString.endsWith("Samantika_2009"))
+				{
+					core.graphModel = GraphModel.Samantika_2009;
+				}
 				core.windowSize = Integer.parseInt(getImmediateString("WindowSize", criticalityElmnt));
 				String apportionString = getImmediateString("ApportioningStrategy", criticalityElmnt);
 				if(apportionString.equalsIgnoreCase("None"))

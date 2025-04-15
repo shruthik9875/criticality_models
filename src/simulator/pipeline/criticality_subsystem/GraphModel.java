@@ -50,4 +50,17 @@ public enum GraphModel {
 	Simanthika_directConsumers,
 	Eric_QOLD,
 	Eric_ALOLD,
+	
+	Srinivasan_1998_1,
+	Srinivasan_1998_2,
+	Srinivasan_1998_3,
+	Srinivasan_2001,
+	Tune_2001_1,
+	Tune_2001_2,
+	Tune_2001_3,
+	Tune_2001_4,
+	Tune_2001_5,
+	Fisk_1999_1,
+	Fisk_1999_2,
+	Samantika_2009,
 }
