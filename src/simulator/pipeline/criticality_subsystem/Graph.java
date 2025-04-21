@@ -981,14 +981,17 @@ public class Graph {
 				if(nodes[i].globalSlack < SlackCounters.counterSize)
 					{
 					counter.globalSlackCounts[nodes[i].globalSlack]++;
-					
-				}
+					}
 				else
 					counter.globalSlackCounts[SlackCounters.counterSize-1]++;
+				
 				if(nodes[i].localSlack < SlackCounters.counterSize)
 					counter.localSlackCounts[nodes[i].localSlack]++;
 				else
 					counter.localSlackCounts[SlackCounters.counterSize-1]++;
+				
+				if(nodes[i].apportionedSlack==-1)
+					nodes[i].apportionedSlack = 0; 
 				if(nodes[i].apportionedSlack < SlackCounters.counterSize)
 					counter.apportionedSlackCounts[nodes[i].apportionedSlack]++;
 				else

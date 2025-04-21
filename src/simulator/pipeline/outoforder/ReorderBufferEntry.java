@@ -49,6 +49,7 @@ public class ReorderBufferEntry {
 	int pos;
 	
 	public boolean Tune2001_mark;
+	public boolean visitedDuringRecursiveAnalysisForCriticalityTraining;
 	
 	
 	OutOrderExecutionEngine execEngine;

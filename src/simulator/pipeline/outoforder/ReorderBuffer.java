@@ -150,6 +150,15 @@ public class ReorderBuffer extends SimulationElement{
 	//check if there is space in ROB before calling this function
 	public ReorderBufferEntry addInstructionToROB(Instruction newInstruction, int threadID)
 	{
+		if(isFull())
+			{
+			ReorderBufferEntry first = ROB[head];
+			Instruction firstInstruction = first.getInstruction();
+			OperationType firstOpType = firstInstruction.getOperationType();								
+			long pc = first.getInstruction().getCISCProgramCounter();
+			long snum = first.getInstruction().getSerialNo();
+			System.out.println(pc +"\t"+snum +"\t"+firstOpType);
+			}
 		if(!isFull())
 		{
 			tail = (tail + 1)%MaxROBSize;
@@ -677,6 +686,7 @@ public class ReorderBuffer extends SimulationElement{
 			else
 			{
 				//commits must be in order
+				//System.out.println(pc +"\t"+snum +"\t"+first.getInstruction().getOperationType()); 
 			if(config.CoreConfig.graphModel==GraphModel.Eric_ALOLD)
 				{
 					boolean state = first.getExecuted();
@@ -1106,7 +1116,7 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 	{
 		if(entryBeingCommitted.getInstruction().getOperationType() == OperationType.load)
 		{
-			int graphDepth = computeGraphDepth(entryBeingCommitted);
+			int graphDepth = computeGraphDepth(entryBeingCommitted, false);
 			execEngine.criticalitySubsystem.criticalityPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), graphDepth);
 		}
 	}
@@ -1115,7 +1125,7 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 	{
 		if(entryBeingCommitted.getInstruction().getOperationType() == OperationType.load)
 		{
-			boolean isCritical = doesDependentGraphContainMispredictedBranchOrLoadThatMissesAtL1(entryBeingCommitted);
+			boolean isCritical = doesDependentGraphContainMispredictedBranchOrLoadThatMissesAtL1(entryBeingCommitted, false);
 			if(isCritical == false)
 			{
 				int numberOfInstructionsIssuedInWindow = 0;
@@ -1146,7 +1156,7 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 			{
 				long L1MissAtTime = entryBeingCommitted.issueToL1Time + 5 * core.getStepSize(); //5 is the latency of L1
 				long executionCompletionAtTime = entryBeingCommitted.executionCompleteTime;
-				int instCtr = numDependentInstsAddedToIWInTimeWindow(entryBeingCommitted, L1MissAtTime, executionCompletionAtTime) - 1; //-1 required because entryBeingCommitted is also counted in instCtr
+				int instCtr = numDependentInstsAddedToIWInTimeWindow(entryBeingCommitted, L1MissAtTime, executionCompletionAtTime, false) - 1; //-1 required because entryBeingCommitted is also counted in instCtr
 				
 				if(instCtr >= 1)
 					execEngine.criticalitySubsystem.criticalityPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), true);
@@ -1165,18 +1175,32 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 		}
 	}
 	
-	int computeGraphDepth(ReorderBufferEntry rootEntry)
+	int computeGraphDepth(ReorderBufferEntry rootEntry, boolean isRecursion)
 	{
-		int graphDepth = 0;
+		if(isRecursion == false)
+		{
+			for(int i = head; ; i = (i + 1)%MaxROBSize)
+			{
+				ROB[i].visitedDuringRecursiveAnalysisForCriticalityTraining = false;
+				if(ROB[i].pos == tail)
+				{
+					break;
+				}
+			}
+		}
 		
+		int graphDepth = 0;
+	
 		if(rootEntry.pos != tail && (rootEntry.getPhysicalDestinationRegister() != -1 || rootEntry.getInstruction().getOperationType() == OperationType.store))
 		{
 			for(int i = (rootEntry.pos + 1)%MaxROBSize; ; i = (i + 1)%MaxROBSize)
 			{
-				if(isEntry1PotentialParentOfEntry2(rootEntry, ROB[i]))
+				if(ROB[i].visitedDuringRecursiveAnalysisForCriticalityTraining == false && isEntry1PotentialParentOfEntry2(rootEntry, ROB[i]))
 				{
-					int i_graphDepth = computeGraphDepth(ROB[i]);
+					//System.out.println(rootEntry.getInstruction().getSerialNo()+"\t"+graphDepth +"\t"+head +"\t"+tail+"\t"+rootEntry.pos+"\t"+ROB[i].getInstruction().getSerialNo());
+					int i_graphDepth = computeGraphDepth(ROB[i], true);
 					graphDepth = (graphDepth >= i_graphDepth)?graphDepth : i_graphDepth;
+					
 				}
 				if(rootEntry.getInstruction().getDestinationOperand() != null
 						&& ROB[i].getInstruction().getDestinationOperand() != null
@@ -1195,6 +1219,7 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 				{
 					break;
 				}
+				
 			}
 		}
 		
@@ -1206,26 +1231,47 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 		}
 		else if(config.CoreConfig.graphModel == GraphModel.Srinivasan_1998_3)
 			graphDepth = graphDepth + 1;
+		
+		rootEntry.visitedDuringRecursiveAnalysisForCriticalityTraining = true;
+		
 		return graphDepth;
 	}
 	
-	boolean doesDependentGraphContainMispredictedBranchOrLoadThatMissesAtL1(ReorderBufferEntry rootEntry)
+	boolean doesDependentGraphContainMispredictedBranchOrLoadThatMissesAtL1(ReorderBufferEntry rootEntry, boolean isRecursion)
 	{
+		if(isRecursion == false)
+		{
+			for(int i = head; ; i = (i + 1)%MaxROBSize)
+			{
+				ROB[i].visitedDuringRecursiveAnalysisForCriticalityTraining = false;
+				if(ROB[i].pos == tail)
+				{
+					break;
+				}
+			}
+		}
+		
 		if(rootEntry.getInstruction().isMispredictedBranch
 				|| (rootEntry.getInstruction().getOperationType() == OperationType.load
 						&& rootEntry.cacheLevelAtWhichLoadHit != 6
 						&& rootEntry.cacheLevelAtWhichLoadHit != 1))
+		{	
+			rootEntry.visitedDuringRecursiveAnalysisForCriticalityTraining = true;
 			return true;
+		}
 		
 		if(rootEntry.pos != tail && (rootEntry.getPhysicalDestinationRegister() != -1 || rootEntry.getInstruction().getOperationType() == OperationType.store))
 		{
 			for(int i = (rootEntry.pos + 1)%MaxROBSize; ; i = (i + 1)%MaxROBSize)
 			{
-				if(isEntry1PotentialParentOfEntry2(rootEntry, ROB[i]))
+				if(ROB[i].visitedDuringRecursiveAnalysisForCriticalityTraining == false && isEntry1PotentialParentOfEntry2(rootEntry, ROB[i]))
 				{
-					boolean i_retval = doesDependentGraphContainMispredictedBranchOrLoadThatMissesAtL1(ROB[i]);
+					boolean i_retval = doesDependentGraphContainMispredictedBranchOrLoadThatMissesAtL1(ROB[i], true);
 					if(i_retval)
+					{						
+						rootEntry.visitedDuringRecursiveAnalysisForCriticalityTraining = true;
 						return true;
+					}
 				}
 				if(rootEntry.getInstruction().getDestinationOperand() != null
 						&& ROB[i].getInstruction().getDestinationOperand() != null
@@ -1247,22 +1293,38 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 			}
 		}
 		
+		rootEntry.visitedDuringRecursiveAnalysisForCriticalityTraining = true;		
 		return false;
 	}
 	
-	int numDependentInstsAddedToIWInTimeWindow(ReorderBufferEntry source, long startTime, long endTime)
+	int numDependentInstsAddedToIWInTimeWindow(ReorderBufferEntry source, long startTime, long endTime, boolean isRecursion)
 	{
+		if(isRecursion == false)
+		{
+			for(int i = head; ; i = (i + 1)%MaxROBSize)
+			{
+				ROB[i].visitedDuringRecursiveAnalysisForCriticalityTraining = false;
+				if(ROB[i].pos == tail)
+				{
+					break;
+				}
+			}
+		}
+		
 		if((source.getInstruction().getDestinationOperand() == null && source.getInstruction().getOperationType() != OperationType.store) || source.pos == tail)
+		{
+			source.visitedDuringRecursiveAnalysisForCriticalityTraining = true;
 			return (1);
+		}
 		
 		int instCtr = 0;
 		for(int i = (source.pos + 1)%MaxROBSize; ; i = (i + 1)%MaxROBSize)
 		{
 			if(ROB[i].IWAddTime >= startTime && ROB[i].IWAddTime <= endTime)
 			{
-				if(isEntry1PotentialParentOfEntry2(source, ROB[i]))
+				if(ROB[i].visitedDuringRecursiveAnalysisForCriticalityTraining == false && isEntry1PotentialParentOfEntry2(source, ROB[i]))
 				{
-					instCtr = instCtr + numDependentInstsAddedToIWInTimeWindow(ROB[i], startTime, endTime); //possibility of double counting, if same descendant is reachable by two paths
+					instCtr = instCtr + numDependentInstsAddedToIWInTimeWindow(ROB[i], startTime, endTime, true); //possibility of double counting, if same descendant is reachable by two paths
 				}
 			}
 			if(source.getInstruction().getDestinationOperand() != null
@@ -1284,6 +1346,7 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 			}
 		}
 		
+		source.visitedDuringRecursiveAnalysisForCriticalityTraining = true;		
 		return (instCtr + 1);
 	}
 	
