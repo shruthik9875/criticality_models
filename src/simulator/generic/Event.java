@@ -26,7 +26,7 @@ public abstract class Event implements Cloneable
 	public void incrementSerializationID() {
 		globalSerializationID++;
 		serializationID = globalSerializationID;
-	}
+			}
 
 	public Event clone()
 	{

@@ -61,6 +61,7 @@ public class PredictorTable {
 			break;
 		}
 		
+		
 		case UpDown :
 		{
 			if(increment)

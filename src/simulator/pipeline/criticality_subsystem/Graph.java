@@ -15,6 +15,7 @@ import config.SystemConfig;
 import generic.Core;
 import generic.Instruction;
 import generic.OperationType;
+import main.ArchitecturalComponent;
 import generic.OperandType;
 import generic.Operand;
 import pipeline.outoforder.IWEntry;
@@ -149,7 +150,7 @@ public class Graph {
 		
 		if(containingCore.getCoreConfig().criticalityDump || containingCore.getCoreConfig().DispersionIndex)
 			slackCountsForDump = new HashMap<Long, SlackCounters>();
-		System.out.println("@graph"+containingCore.getCoreConfig().LogPerLoadSummaries);
+		//System.out.println("@graph"+containingCore.getCoreConfig().LogPerLoadSummaries);
 		if(containingCore.getCoreConfig().LogPerLoadSummaries==true)
 		{
 			try {
@@ -849,7 +850,9 @@ public class Graph {
 				{
 					for(int i = 0; i < insertCounter-1; i++)
 					{
-						if(nodes[i].robEntry.getInstruction().getOperationType()==OperationType.branch)
+						if(nodes[i].robEntry.getInstruction().getOperationType()==OperationType.branch || 
+								nodes[i].robEntry.getInstruction().getOperationType()==OperationType.jump||
+								nodes[i].robEntry.getInstruction().isPredicate())
 						{
 							for(int j=i; j < insertCounter-1; j++)
 							{
@@ -1042,7 +1045,10 @@ public class Graph {
 						.getExecEngine()).criticalitySubsystem.isCritical(nodes[i].globalSlack))
 						||(containingCore.getCoreConfig().apportioningStrategy == ApportioningStrategy.OracleExperiment && nodes[i].delayInduced == false);
 				
-				isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.criticalityPredictorTable.predict(nodes[i].robEntry.getInstruction().getCISCProgramCounter())==1?true:false;//((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.isCritical(((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.predictGlobalSlack(nodes[i].robEntry.getInstruction().getCISCProgramCounter()));
+				if(ArchitecturalComponent.getCore(0).getCoreConfig().predictorTableIndex == "LineAddress")
+					isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.datalinePredictorTable.predict(containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getLineAddress(nodes[i].robEntry.getInstruction().getSourceOperand1MemValue()))==1?true:false;
+				else
+					isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.pcPredictorTable.predict(nodes[i].robEntry.getInstruction().getCISCProgramCounter())==1?true:false;//((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.isCritical(((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.predictGlobalSlack(nodes[i].robEntry.getInstruction().getCISCProgramCounter()));
 				
 				
 				if(isActuallyCritical) {
@@ -1307,7 +1313,7 @@ public class Graph {
 					numLoads_total++;			
 					long Snum = nodes[i].robEntry.getInstruction().getSerialNo();				 
 					isActuallyCritical = RenameLogic.LoadCheck(Snum, false, true);
-					isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.criticalityPredictorTable.predict(nodes[i].robEntry.getInstruction().getCISCProgramCounter())==1?true:false;
+					isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.pcPredictorTable.predict(nodes[i].robEntry.getInstruction().getCISCProgramCounter())==1?true:false;
 					
 				
 				if(isActuallyCritical) {
@@ -1366,7 +1372,7 @@ public class Graph {
 					if(CPbitState ==1)
 						isActuallyCritical = true;
 					
-					isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.criticalityPredictorTable.predict(nodes[i].robEntry.getInstruction().getCISCProgramCounter())==1?true:false;
+					isPredictedCritical = ((OutOrderExecutionEngine)containingCore.getExecEngine()).criticalitySubsystem.pcPredictorTable.predict(nodes[i].robEntry.getInstruction().getCISCProgramCounter())==1?true:false;
 					
 				
 				if(isActuallyCritical) {

@@ -168,7 +168,7 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 		if (config.CoreConfig.graphModel==GraphModel.Fields)
 		{
 			long curr_PC = PC;
-			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
+			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.pcPredictorTable.predict(curr_PC)==1?true:false;
 		}
 		
 		

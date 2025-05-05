@@ -176,6 +176,7 @@ public class CoreConfig
 	public static int NumOfConsumers;
 	public static GraphModel graphModel;
 	public int windowSize;
+	public String predictorTableIndex;
 	public ApportioningStrategy apportioningStrategy;
 	public CounterModel counterModel;
 	public int counterWidth;

@@ -706,7 +706,7 @@ committed
 	
 	public boolean predict_Srinivasan1998_2_3(LSQEntry entry)
 	{
-		int predictedGraphDepthOfGivenEntry = ((OutOrderExecutionEngine)containingMemSys.core.getExecEngine()).criticalitySubsystem.criticalityPredictorTable.predict(entry.getPC());
+		int predictedGraphDepthOfGivenEntry = ((OutOrderExecutionEngine)containingMemSys.core.getExecEngine()).criticalitySubsystem.pcPredictorTable.predict(entry.getPC());
 		int maxPredictedGraphDepth = -1;
 		
 		if(head == -1)
@@ -719,7 +719,7 @@ committed
 			
 			if(tmpEntry.isRemoved() == false && tmpEntry.getType() == LSQEntryType.LOAD)
 			{
-				int sindex_predictedGraphDepth = ((OutOrderExecutionEngine)containingMemSys.core.getExecEngine()).criticalitySubsystem.criticalityPredictorTable.predict(tmpEntry.getPC());
+				int sindex_predictedGraphDepth = ((OutOrderExecutionEngine)containingMemSys.core.getExecEngine()).criticalitySubsystem.pcPredictorTable.predict(tmpEntry.getPC());
 				maxPredictedGraphDepth = (maxPredictedGraphDepth >= sindex_predictedGraphDepth) ? maxPredictedGraphDepth : sindex_predictedGraphDepth; 
 			}
 			

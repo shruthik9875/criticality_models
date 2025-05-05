@@ -267,7 +267,7 @@ public class SelectLogic extends SimulationElement {
 			tmp = tmp >> 1;
 		}
 		
-		execEngine.criticalitySubsystem.criticalityPredictorTable.train(PC, (numberOf1s < 3));
+		execEngine.criticalitySubsystem.pcPredictorTable.train(PC, (numberOf1s < 3));
 	}
 
 }

@@ -13,7 +13,8 @@ public class CriticalitySubsystem {
 	public PredictorTable[] localSlackPredictorTable;
 	public PredictorTable[] globalSlackPredictorTable;
 	public PredictorTable[] apportionedSlackPredictorTable;
-	public PredictorTable criticalityPredictorTable;
+	public PredictorTable pcPredictorTable;
+	public static PredictorTable datalinePredictorTable;
 	
 	public CriticalitySubsystem(Core containingCore)
 	{
@@ -72,12 +73,19 @@ public class CriticalitySubsystem {
 		this.localSlackPredictorTable = new PredictorTable[250]; //localSlackPredictorTable[i] tells us if a particular PC has a local slack >= i
 		this.globalSlackPredictorTable = new PredictorTable[250];
 		this.apportionedSlackPredictorTable = new PredictorTable[250];
-		this.criticalityPredictorTable = new PredictorTable(containingCore.getCoreConfig().counterModel,
+		this.pcPredictorTable = new PredictorTable(containingCore.getCoreConfig().counterModel,
 				containingCore.getCoreConfig().numEntriesPredictorTable,
 				containingCore.getCoreConfig().counterWidth,
 				containingCore.getCoreConfig().counterThreshold,
 				containingCore.getCoreConfig().incrementby,
 				containingCore.getCoreConfig().decrementby);
+		this.datalinePredictorTable = new PredictorTable(containingCore.getCoreConfig().counterModel,
+				containingCore.getCoreConfig().numEntriesPredictorTable,
+				containingCore.getCoreConfig().counterWidth,
+				containingCore.getCoreConfig().counterThreshold,
+				containingCore.getCoreConfig().incrementby,
+				containingCore.getCoreConfig().decrementby);
+		
 		
 		for(int i = 0; i < 250; i++)
 		{
@@ -109,23 +117,34 @@ public class CriticalitySubsystem {
 	{
 		{
 			
-			for(int i = 0; i < 250; i++) {
-				for(int j = 0; j < numEntries; j++) {
-					if(this.localSlackPredictorTable[i].table[j]<this.localSlackPredictorTable[i].getCounterThreshold()) {
+			for(int i = 0; i < 250; i++) 
+			{
+				for(int j = 0; j < numEntries; j++) 
+				{
+					if(this.localSlackPredictorTable[i].table[j]<this.localSlackPredictorTable[i].getCounterThreshold()) 
+					{
 						this.localSlackPredictorTable[i].table[j]=0;
 					}
-					if(this.globalSlackPredictorTable[i].table[j]<this.globalSlackPredictorTable[i].getCounterThreshold()) {
+					if(this.globalSlackPredictorTable[i].table[j]<this.globalSlackPredictorTable[i].getCounterThreshold()) 
+					{
 						this.globalSlackPredictorTable[i].table[j]=0;
 					}
-					if(this.apportionedSlackPredictorTable[i].table[j]<this.apportionedSlackPredictorTable[i].getCounterThreshold()) {
+					if(this.apportionedSlackPredictorTable[i].table[j]<this.apportionedSlackPredictorTable[i].getCounterThreshold()) 
+					{
 						this.apportionedSlackPredictorTable[i].table[j]=0;
 					}
 				}
 			
 			}
-			for(int j = 0; j < numEntries; j++) {
-				if(this.criticalityPredictorTable.table[j]<this.criticalityPredictorTable.getCounterThreshold()) {
-					this.criticalityPredictorTable.table[j]=0;
+			for(int j = 0; j < numEntries; j++) 
+			{
+				if(this.pcPredictorTable.table[j]<this.pcPredictorTable.getCounterThreshold()) 
+				{
+					this.pcPredictorTable.table[j]=0;
+				}
+				if(this.datalinePredictorTable.table[j]<this.datalinePredictorTable.getCounterThreshold()) 
+				{
+					this.datalinePredictorTable.table[j]=0;
 				}
 			}
 //			for(int i = 0; i < 250; i++) {
@@ -209,11 +228,15 @@ public class CriticalitySubsystem {
 				if((containingCore.getCoreConfig().apportioningStrategy == ApportioningStrategy.None && isCritical(graph.nodes[i].globalSlack))
 						|| (containingCore.getCoreConfig().apportioningStrategy == ApportioningStrategy.OracleExperiment && graph.nodes[i].delayInduced == false))
 				{
-					criticalityPredictorTable.train(PC, true);
+					pcPredictorTable.train(PC, true);
+					datalinePredictorTable.train(
+							containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getLineAddress(graph.nodes[i].robEntry.getInstruction().getSourceOperand1MemValue()), true);
 				}
 				else
 				{
-					criticalityPredictorTable.train(PC, false);
+					pcPredictorTable.train(PC, false);
+					datalinePredictorTable.train(
+							containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getLineAddress(graph.nodes[i].robEntry.getInstruction().getSourceOperand1MemValue()), false);
 				}
 			}
 		if(config.CoreConfig.graphModel == GraphModel.Eric_ALOLD || config.CoreConfig.graphModel == GraphModel.Eric_QOLD)
@@ -224,11 +247,11 @@ public class CriticalitySubsystem {
 					int CPbitState = graph.nodes[i].robEntry.getCPbit();
 					if(CPbitState == 1)
 					{
-						criticalityPredictorTable.train(PC, true);
+						pcPredictorTable.train(PC, true);
 					}
 					else
 					{
-						criticalityPredictorTable.train(PC, false);
+						pcPredictorTable.train(PC, false);
 					}
 				}
 			}
@@ -242,11 +265,11 @@ public class CriticalitySubsystem {
 				dependantsGreaterThanThreshold = RenameLogic.LoadCheck(Snum, false, true);
 				if(dependantsGreaterThanThreshold==true)
 				{
-					criticalityPredictorTable.train(PC, true);
+					pcPredictorTable.train(PC, true);
 				}
 				else
 				{
-					criticalityPredictorTable.train(PC, false);
+					pcPredictorTable.train(PC, false);
 				}
 			}
 		}

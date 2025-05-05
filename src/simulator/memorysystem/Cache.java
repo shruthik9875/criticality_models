@@ -489,7 +489,11 @@ public class Cache extends SimulationElement {
 				)
 		{
 			long curr_PC = event.getPC();
-			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
+			long curr_line_addr = getLineAddress(event.getAddress());
+			if(ArchitecturalComponent.getCore(0).getCoreConfig().predictorTableIndex == "LineAddress")
+				whetherPredictedCritical = containingExecEngine.criticalitySubsystem.datalinePredictorTable.predict(curr_line_addr)==1?true:false;
+			else
+				whetherPredictedCritical = containingExecEngine.criticalitySubsystem.pcPredictorTable.predict(curr_PC)==1?true:false;
 		}
 		if (config.CoreConfig.graphModel==GraphModel.Lebeck_fifo_head )
 		{
@@ -582,7 +586,7 @@ public class Cache extends SimulationElement {
 		{
 			
 			long curr_PC = event.getPC();
-			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
+			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.pcPredictorTable.predict(curr_PC)==1?true:false;
 			 
 		}
 		if(config.CoreConfig.graphModel==GraphModel.Srikanth_3Criteria)
@@ -625,7 +629,7 @@ public class Cache extends SimulationElement {
 		if(config.CoreConfig.graphModel==GraphModel.Eric_ALOLD || config.CoreConfig.graphModel == GraphModel.Eric_QOLD)
 		{
 			long curr_PC = event.getPC();
-			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(curr_PC)==1?true:false;
+			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.pcPredictorTable.predict(curr_PC)==1?true:false;
 		}
 		
 		if(config.CoreConfig.graphModel == GraphModel.Srinivasan_1998_1)
@@ -649,7 +653,7 @@ public class Cache extends SimulationElement {
 				|| config.CoreConfig.graphModel==GraphModel.Fisk_1999_1
 				|| config.CoreConfig.graphModel==GraphModel.Fisk_1999_2)
 		{
-			whetherPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(event.getPC())==1?true:false;
+				whetherPredictedCritical = containingExecEngine.criticalitySubsystem.pcPredictorTable.predict(event.getPC())==1?true:false;
 		}
 		
 		if(config.CoreConfig.graphModel==GraphModel.Samantika_2009)
@@ -657,7 +661,8 @@ public class Cache extends SimulationElement {
 			if(((float)containingExecEngine.getReorderBuffer().numInstructionsCommittedInLastEpoch) / (GlobalClock.getCurrentTime() % (ArchitecturalComponent.getCore(0).getStepSize() * 100000)) >= 4.0)
 				whetherPredictedCritical = false;
 			else
-				whetherPredictedCritical = containingExecEngine.criticalitySubsystem.criticalityPredictorTable.predict(event.getPC())==1?true:false;
+				whetherPredictedCritical = containingExecEngine.criticalitySubsystem.pcPredictorTable.predict(event.getPC())==1?true:false;
+				
 		}
 		
 //		if(this.isL1cache()

@@ -627,14 +627,14 @@ public class ReorderBuffer extends SimulationElement{
 							|| config.CoreConfig.graphModel == GraphModel.Tune_2001_4
 							|| config.CoreConfig.graphModel == GraphModel.Tune_2001_5)
 					{
-						execEngine.criticalitySubsystem.criticalityPredictorTable.train(first.getInstruction().getCISCProgramCounter(), first.Tune2001_mark);
+						execEngine.criticalitySubsystem.pcPredictorTable.train(first.getInstruction().getCISCProgramCounter(), first.Tune2001_mark);
 					}
 					
 					if (config.CoreConfig.graphModel == GraphModel.Fisk_1999_1)
 					{
 						if(first.getInstruction().getOperationType() == OperationType.load
 								&& (first.cacheLevelAtWhichLoadHit == 6 || first.cacheLevelAtWhichLoadHit == 1))
-							execEngine.criticalitySubsystem.criticalityPredictorTable.train(first.getInstruction().getCISCProgramCounter(), false);
+							execEngine.criticalitySubsystem.pcPredictorTable.train(first.getInstruction().getCISCProgramCounter(), false);
 					}
 					
 					if (config.CoreConfig.graphModel == GraphModel.Fisk_1999_2)
@@ -1117,7 +1117,7 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 		if(entryBeingCommitted.getInstruction().getOperationType() == OperationType.load)
 		{
 			int graphDepth = computeGraphDepth(entryBeingCommitted, false);
-			execEngine.criticalitySubsystem.criticalityPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), graphDepth);
+			execEngine.criticalitySubsystem.pcPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), graphDepth);
 		}
 	}
 	
@@ -1131,7 +1131,7 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 				int numberOfInstructionsIssuedInWindow = 0;
 				for(int i = head; ; i = (i+1)%MaxROBSize)
 				{
-					if(ROB[i].issueTime - entryBeingCommitted.issueTime <= 8 * core.getStepSize())
+					if(ROB[i].issueTime >= entryBeingCommitted.issueTime && ROB[i].issueTime - entryBeingCommitted.issueTime <= 8 * core.getStepSize())
 						numberOfInstructionsIssuedInWindow++;
 					
 					if(i == tail)
@@ -1140,7 +1140,7 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 				if(numberOfInstructionsIssuedInWindow < 16)
 					isCritical = true;
 			}
-			execEngine.criticalitySubsystem.criticalityPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), isCritical);
+			execEngine.criticalitySubsystem.pcPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), isCritical);
 		}
 	}
 	
@@ -1150,7 +1150,7 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 		{
 			if(entryBeingCommitted.cacheLevelAtWhichLoadHit == 6 || entryBeingCommitted.cacheLevelAtWhichLoadHit == 1)
 			{
-				execEngine.criticalitySubsystem.criticalityPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), false);
+				execEngine.criticalitySubsystem.pcPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), false);
 			}
 			else
 			{
@@ -1159,7 +1159,7 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 				int instCtr = numDependentInstsAddedToIWInTimeWindow(entryBeingCommitted, L1MissAtTime, executionCompletionAtTime, false) - 1; //-1 required because entryBeingCommitted is also counted in instCtr
 				
 				if(instCtr >= 1)
-					execEngine.criticalitySubsystem.criticalityPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), true);
+					execEngine.criticalitySubsystem.pcPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), true);
 			}
 		}
 	}
@@ -1171,7 +1171,7 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 		
 		if(entryBeingCommitted.getInstruction().getOperationType() == OperationType.load)
 		{
-			execEngine.criticalitySubsystem.criticalityPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), numOneHopDependants(entryBeingCommitted));
+			execEngine.criticalitySubsystem.pcPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), numOneHopDependants(entryBeingCommitted));
 		}
 	}
 	
