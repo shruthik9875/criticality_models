@@ -32,6 +32,8 @@ public class ReorderBufferEntry {
 	public boolean receivedValueThroughLSQForward;
 	public int cacheLevelAtWhichLoadHit;
 	public boolean hitConvertedDueToOracleExperiment;
+	public boolean isCriticalByExpense;
+	public boolean isLoadThatCausedROBStall;
 	
 	public long decodeTime;
 	public long IWAddTime;

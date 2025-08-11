@@ -1015,6 +1015,26 @@ public class XMLParser
 				{
 					core.graphModel = GraphModel.Samantika_2009;
 				}
+				else if(graphModelString.endsWith("Expense_Ld"))
+				{
+					core.graphModel = GraphModel.Expense_Ld;
+				}
+				else if(graphModelString.endsWith("Expense_Br"))
+				{
+					core.graphModel = GraphModel.Expense_Br;
+				}
+				else if(graphModelString.endsWith("Expense_Ld_Br"))
+				{
+					core.graphModel = GraphModel.Expense_Ld_Br;
+				}
+				else if(graphModelString.endsWith("Expense_ROB"))
+				{
+					core.graphModel = GraphModel.Expense_ROB;
+				}
+				else if(graphModelString.endsWith("Expense_ROB_Br"))
+				{
+					core.graphModel = GraphModel.Expense_ROB_Br;
+				}
 				core.windowSize = Integer.parseInt(getImmediateString("WindowSize", criticalityElmnt));
 				core.predictorTableIndex = getImmediateString("PredictorTableIndex", criticalityElmnt);
 				String apportionString = getImmediateString("ApportioningStrategy", criticalityElmnt);

@@ -24,6 +24,7 @@ import generic.OperationType;
 import generic.PortType;
 import generic.SimulationElement;
 import config.CoreConfig;
+import pipeline.criticality_subsystem.GraphModel;
 import pipeline.outoforder.OutOrderExecutionEngine;
 
 public class RenameLogic extends SimulationElement {
@@ -422,6 +423,25 @@ public class RenameLogic extends SimulationElement {
 	    	        	
 					    	        }
 		    	
+					}
+					
+					if(config.CoreConfig.graphModel == GraphModel.Expense_Ld
+							|| config.CoreConfig.graphModel == GraphModel.Expense_Br
+							|| config.CoreConfig.graphModel == GraphModel.Expense_Ld_Br
+							|| config.CoreConfig.graphModel == GraphModel.Expense_ROB
+							|| config.CoreConfig.graphModel == GraphModel.Expense_ROB_Br)
+					{
+						if(execEngine.getReorderBuffer().isExpensiveInstruction.containsKey(reorderBufferEntry.getInstruction().getCISCProgramCounter()))
+						{
+							LinkedList<ReorderBufferEntry> ancestors = IBDA(reorderBufferEntry);
+							if(ancestors != null)
+							{
+								for(ReorderBufferEntry robEntry: ancestors)
+								{
+									robEntry.isCriticalByExpense = true;
+								}
+							}
+						}
 					}
 
 					renameBuffer.enqueue(decodeBuffer.dequeue());
@@ -1134,6 +1154,76 @@ for (Map.Entry<Integer, LinkedList<ReorderBufferEntry>> entry : instructionMap.e
 		return totalPower;
 	}
 	
+	LinkedList<ReorderBufferEntry> IBDA(ReorderBufferEntry rootEntry)
+	{
+		ReorderBuffer ROB = execEngine.getReorderBuffer();
+		if(rootEntry.pos == ROB.head)
+			return null;
+		
+		boolean intRegsLookingFor[] = new boolean[execEngine.getIntegerRenameTable().nPhyRegisters];
+		boolean vecRegsLookingFor[] = new boolean[execEngine.getVectorRenameTable().nPhyRegisters];
+		LinkedList<ReorderBufferEntry> ancestors = new LinkedList<ReorderBufferEntry>();
 
+		ReorderBufferEntry[] ROBEntries = ROB.ROB;
+		for(int i = rootEntry.pos; ;)
+		{
+			boolean lookingForArraysToBeUpdated = false;
+			if(ROBEntries[i].getInstruction().getDestinationOperand() != null)
+			{
+				boolean regsLookingFor[] = null;
+				int destRegNum = -1;
+				if(ROBEntries[i].getInstruction().getDestinationOperand().isIntegerRegisterOperand())
+				{
+					regsLookingFor = intRegsLookingFor;
+					destRegNum = ROBEntries[i].getPhysicalDestinationRegister();
+				}
+				else if(ROBEntries[i].getInstruction().getDestinationOperand().isFloatRegisterOperand())
+				{
+					regsLookingFor = vecRegsLookingFor;
+					destRegNum = ROBEntries[i].getPhysicalDestinationRegister();
+				}
+				
+				if(regsLookingFor[destRegNum] == true)
+				{
+					regsLookingFor[destRegNum] = false;
+					ancestors.add(ROBEntries[i]);
+					lookingForArraysToBeUpdated = true;					
+				}
+			}
+			
+			if(lookingForArraysToBeUpdated || i == rootEntry.pos)
+			{
+				populateLookingForArrays(ROBEntries[i], ROBEntries[i].getInstruction().getSourceOperand1(), ROBEntries[i].getOperand1PhyReg1(), ROBEntries[i].getOperand1PhyReg2(), intRegsLookingFor, vecRegsLookingFor);
+				populateLookingForArrays(ROBEntries[i], ROBEntries[i].getInstruction().getSourceOperand2(), ROBEntries[i].getOperand2PhyReg1(), ROBEntries[i].getOperand2PhyReg2(), intRegsLookingFor, vecRegsLookingFor);
+			}
+			
+			if(i == ROB.head)
+				break;
+			
+			i = (i > 0) ? (i-1) : (ROB.MaxROBSize - 1);
+		}
+		
+		return ancestors;
+	}
+	
+	void populateLookingForArrays(ReorderBufferEntry ROBEntry, Operand sourceOperand, int phyReg1, int phyReg2, boolean[] intRegsLookingFor, boolean[] vecRegsLookingFor)
+	{
+		if(sourceOperand == null)
+			return;
+		
+		if(sourceOperand.isIntegerRegisterOperand())
+		{
+			intRegsLookingFor[phyReg1] = true;
+		}
+		if(sourceOperand.isFloatRegisterOperand())
+		{
+			vecRegsLookingFor[phyReg1] = true;
+		}
+		if(sourceOperand.isMemoryOperand())
+		{
+			populateLookingForArrays(ROBEntry, sourceOperand.getMemoryLocationFirstOperand(), phyReg1, -1, intRegsLookingFor, vecRegsLookingFor);
+			populateLookingForArrays(ROBEntry, sourceOperand.getMemoryLocationSecondOperand(), phyReg2, -1, intRegsLookingFor, vecRegsLookingFor);
+		}
+	}
 
 }

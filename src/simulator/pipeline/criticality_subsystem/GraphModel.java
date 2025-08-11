@@ -63,4 +63,9 @@ public enum GraphModel {
 	Fisk_1999_1,
 	Fisk_1999_2,
 	Samantika_2009,
+	Expense_Ld, //CRISP, Litz et al., ASPLOS 2022 ; delinquent loads (often misses at LLC) + backward slice
+	Expense_Br, //CRISP, Litz et al., ASPLOS 2022 ; hard-to-predict branches + backward slice
+	Expense_Ld_Br, //CRISP, Litz et al., ASPLOS 2022 ; delinquent loads (often misses at LLC) + hard-to-predict branches + backward slice
+	Expense_ROB, //PRE, Naithani et al., HPCA 2020 ; delinquent loads (loads that cause the ROB to fill up) + backward slice
+	Expense_ROB_Br,
 }

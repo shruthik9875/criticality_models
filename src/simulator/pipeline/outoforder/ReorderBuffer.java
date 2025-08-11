@@ -19,6 +19,7 @@ import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
+import java.util.HashMap;
 import java.util.zip.GZIPOutputStream;
 
 import main.ArchitecturalComponent;
@@ -144,6 +145,12 @@ public class ReorderBuffer extends SimulationElement{
 		
 		numInstructionsCommittedInLastEpoch = 0;
 		timeOfLastEpochCounterReset = 0;
+		
+		numberOfOccurrencesOfLoad = new HashMap<Long, Long>();
+		numberOfOccurrencesOfLoadMissingLLC = new HashMap<Long, Long>();
+		numberOfOccurrencesOfControl = new HashMap<Long, Long>();
+		numberOfOccurrencesOfControlMispredicted = new HashMap<Long, Long>();
+		isExpensiveInstruction = new HashMap<Long, Boolean>();
 	}
 	
 	//creates a  new ROB entry, initialises it, and returns it
@@ -203,6 +210,8 @@ public class ReorderBuffer extends SimulationElement{
 			newReorderBufferEntry.receivedValueThroughLSQForward = false;
 			newReorderBufferEntry.cacheLevelAtWhichLoadHit = -1;
 			newReorderBufferEntry.Tune2001_mark = false;
+			newReorderBufferEntry.isCriticalByExpense = false;
+			newReorderBufferEntry.isLoadThatCausedROBStall = false;
 			
 			newReorderBufferEntry.setValid(true);
 			
@@ -653,6 +662,15 @@ public class ReorderBuffer extends SimulationElement{
 						
 						train_Samantika2009(first);
 					}
+					
+					if(config.CoreConfig.graphModel == GraphModel.Expense_Ld
+							|| config.CoreConfig.graphModel == GraphModel.Expense_Br
+							|| config.CoreConfig.graphModel == GraphModel.Expense_Ld_Br
+							|| config.CoreConfig.graphModel == GraphModel.Expense_ROB
+							|| config.CoreConfig.graphModel == GraphModel.Expense_ROB_Br)
+					{
+						train_Expense(first);
+					}
 				}
 				
 				RenameLogic.deleteEntry( pc,  snum, first);
@@ -695,6 +713,13 @@ public class ReorderBuffer extends SimulationElement{
 						first.setCPbit(1);
 					}
 				}
+			
+			if(execEngine.isToStall4())
+			{
+				if(firstInstruction.getOperationType() == OperationType.load)
+					first.isLoadThatCausedROBStall = true;
+			}
+			
 				break;
 			}
 		}
@@ -1173,6 +1198,103 @@ private void writeInstructionToDynamicTraceFile(Instruction instruction, boolean
 		{
 			execEngine.criticalitySubsystem.pcPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), numOneHopDependants(entryBeingCommitted));
 		}
+	}
+	
+	HashMap<Long, Long> numberOfOccurrencesOfLoad;
+	HashMap<Long, Long> numberOfOccurrencesOfLoadMissingLLC;
+	HashMap<Long, Long> numberOfOccurrencesOfControl;
+	HashMap<Long, Long> numberOfOccurrencesOfControlMispredicted;
+	HashMap<Long, Boolean> isExpensiveInstruction;
+	
+	void incrementHashMap(HashMap<Long, Long> map, long PC)
+	{
+		if(map.containsKey(PC))
+		{
+			map.put(PC,
+					map.get(PC) + 1);
+		}
+		else
+		{
+			map.put(PC, 1l);
+		}
+	}
+	
+	void train_Expense(ReorderBufferEntry entryBeingCommitted)
+	{
+		if(config.CoreConfig.graphModel == GraphModel.Expense_Ld
+				|| config.CoreConfig.graphModel == GraphModel.Expense_Ld_Br
+				|| config.CoreConfig.graphModel == GraphModel.Expense_ROB
+				|| config.CoreConfig.graphModel == GraphModel.Expense_ROB_Br)
+		{
+			if(entryBeingCommitted.getInstruction().getOperationType() == OperationType.load)
+			{
+				incrementHashMap(numberOfOccurrencesOfLoad, entryBeingCommitted.getInstruction().getCISCProgramCounter());
+			}
+		}
+		
+		if(config.CoreConfig.graphModel == GraphModel.Expense_Br
+				|| config.CoreConfig.graphModel == GraphModel.Expense_Ld_Br
+				|| config.CoreConfig.graphModel == GraphModel.Expense_ROB_Br)
+		{
+			if(entryBeingCommitted.getInstruction().getOperationType() == OperationType.branch
+					|| entryBeingCommitted.getInstruction().getOperationType() == OperationType.jump)
+			{
+				incrementHashMap(numberOfOccurrencesOfControl, entryBeingCommitted.getInstruction().getCISCProgramCounter());
+			}
+		}
+		
+		if(config.CoreConfig.graphModel == GraphModel.Expense_Ld
+				|| config.CoreConfig.graphModel == GraphModel.Expense_Ld_Br)
+		{
+			if(entryBeingCommitted.getInstruction().getOperationType() == OperationType.load
+					&& entryBeingCommitted.cacheLevelAtWhichLoadHit == -1)
+			{
+				incrementHashMap(numberOfOccurrencesOfLoadMissingLLC, entryBeingCommitted.getInstruction().getCISCProgramCounter());
+				double missRatio = ((double)(numberOfOccurrencesOfLoadMissingLLC.get(entryBeingCommitted.getInstruction().getCISCProgramCounter())))/((double)(numberOfOccurrencesOfLoad.get(entryBeingCommitted.getInstruction().getCISCProgramCounter())));
+				if(missRatio >= 0.2)
+				{
+					entryBeingCommitted.isCriticalByExpense = true;
+					isExpensiveInstruction.put(entryBeingCommitted.getInstruction().getCISCProgramCounter(), true);
+				}
+			}
+		}
+		
+		if(config.CoreConfig.graphModel == GraphModel.Expense_Br
+				|| config.CoreConfig.graphModel == GraphModel.Expense_Ld_Br
+				|| config.CoreConfig.graphModel == GraphModel.Expense_ROB_Br)
+		{
+			if((entryBeingCommitted.getInstruction().getOperationType() == OperationType.branch
+					|| entryBeingCommitted.getInstruction().getOperationType() == OperationType.jump)
+					&& entryBeingCommitted.isMispredictedBranch)
+			{
+				incrementHashMap(numberOfOccurrencesOfControlMispredicted, entryBeingCommitted.getInstruction().getCISCProgramCounter());
+				double missRatio = ((double)(numberOfOccurrencesOfControlMispredicted.get(entryBeingCommitted.getInstruction().getCISCProgramCounter())))/((double)(numberOfOccurrencesOfControl.get(entryBeingCommitted.getInstruction().getCISCProgramCounter())));
+				if(missRatio >= 0.15)
+				{
+					entryBeingCommitted.isCriticalByExpense = true;
+					isExpensiveInstruction.put(entryBeingCommitted.getInstruction().getCISCProgramCounter(), true);
+				}
+			}
+		}
+		
+		if(config.CoreConfig.graphModel == GraphModel.Expense_ROB
+				|| config.CoreConfig.graphModel == GraphModel.Expense_ROB_Br)
+		{
+			if(entryBeingCommitted.getInstruction().getOperationType() == OperationType.load
+					&& entryBeingCommitted.isLoadThatCausedROBStall == true)
+			{
+//				incrementHashMap(numberOfOccurrencesOfLoadStallingROB, entryBeingCommitted.getInstruction().getCISCProgramCounter());
+//				double missRatio = ((double)(numberOfOccurrencesOfLoadStallingROB.get(entryBeingCommitted.getInstruction().getCISCProgramCounter())))/((double)(numberOfOccurrencesOfLoad.get(entryBeingCommitted.getInstruction().getCISCProgramCounter())));
+//				if(missRatio >= 0.2)
+					entryBeingCommitted.isCriticalByExpense = true;
+					isExpensiveInstruction.put(entryBeingCommitted.getInstruction().getCISCProgramCounter(), true);
+			}
+		}
+		
+		execEngine.criticalitySubsystem.pcPredictorTable.train(entryBeingCommitted.getInstruction().getCISCProgramCounter(), entryBeingCommitted.isCriticalByExpense);
+		
+		if(entryBeingCommitted.isCriticalByExpense == false && isExpensiveInstruction.containsKey(entryBeingCommitted.getInstruction().getCISCProgramCounter()))
+			isExpensiveInstruction.remove(entryBeingCommitted.getInstruction().getCISCProgramCounter());
 	}
 	
 	int computeGraphDepth(ReorderBufferEntry rootEntry, boolean isRecursion)

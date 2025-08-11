@@ -651,7 +651,12 @@ public class Cache extends SimulationElement {
 				|| config.CoreConfig.graphModel==GraphModel.Tune_2001_4
 				|| config.CoreConfig.graphModel==GraphModel.Tune_2001_5
 				|| config.CoreConfig.graphModel==GraphModel.Fisk_1999_1
-				|| config.CoreConfig.graphModel==GraphModel.Fisk_1999_2)
+				|| config.CoreConfig.graphModel==GraphModel.Fisk_1999_2
+				|| config.CoreConfig.graphModel == GraphModel.Expense_Ld
+				|| config.CoreConfig.graphModel == GraphModel.Expense_Br
+				|| config.CoreConfig.graphModel == GraphModel.Expense_Ld_Br
+				|| config.CoreConfig.graphModel == GraphModel.Expense_ROB
+				|| config.CoreConfig.graphModel == GraphModel.Expense_ROB_Br)
 		{
 				whetherPredictedCritical = containingExecEngine.criticalitySubsystem.pcPredictorTable.predict(event.getPC())==1?true:false;
 		}
